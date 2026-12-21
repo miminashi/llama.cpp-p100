@@ -1547,6 +1547,7 @@ struct ggml_backend_cuda_comm_context {
     try_allreduce_fn            try_allreduce = nullptr;
 
     ggml_cuda_ar_pipeline *     ar_pipeline = nullptr;
+    ggml_cuda_ar_flat *         ar_flat     = nullptr;
 
     // Number of ranks in the communicator when each rank is a separate process. Zero unless
     // comm_init_rank created this context.
@@ -1570,6 +1571,7 @@ struct ggml_backend_cuda_comm_context {
             NCCL_CHECK(ncclCommDestroy(comm));
         }
 #endif // GGML_USE_NCCL
+        ggml_cuda_ar_flat_free(ar_flat);
         ggml_cuda_ar_pipeline_free(ar_pipeline);
     }
 };
@@ -1732,6 +1734,17 @@ static bool ggml_backend_cuda_comm_try_allreduce_nccl(
 }
 #endif // GGML_USE_NCCL
 
+#ifdef GGML_USE_NCCL
+// flat AllReduce for small F32 tensors, NCCL for the rest
+static bool ggml_backend_cuda_comm_try_allreduce_flat(
+        ggml_backend_cuda_comm_context * comm_ctx, struct ggml_tensor ** tensors) {
+    if (ggml_cuda_ar_flat_allreduce(comm_ctx->ar_flat, comm_ctx->backends.data(), tensors)) {
+        return true;
+    }
+    return ggml_backend_cuda_comm_allreduce_nccl(comm_ctx, tensors);
+}
+#endif // GGML_USE_NCCL
+
 static bool ggml_backend_cuda_comm_try_allreduce_internal(
         ggml_backend_cuda_comm_context * comm_ctx, struct ggml_tensor ** tensors) {
     return ggml_backend_cuda_comm_allreduce_internal(comm_ctx, tensors);
@@ -1803,6 +1816,11 @@ static void ggml_backend_cuda_comm_init_nccl(ggml_backend_cuda_comm_context * re
     ggml_backend_cuda_comm_init_internal(ret);
 }
 
+static size_t ggml_cuda_ar_env_size(const char * name, size_t default_value) {
+    const char * value = getenv(name);
+    return value != nullptr && value[0] != '\0' ? (size_t) strtoull(value, nullptr, 10) : default_value;
+}
+
 // Top-level init.  Picks one of the three init paths based on
 // GGML_CUDA_ALLREDUCE (or the platform default) and lets the chain handle
 // any fallback.  Unrecognised env values warn and fall through to the
@@ -1833,6 +1851,21 @@ static void * ggml_backend_cuda_comm_init(ggml_backend_t * backends, size_t n_ba
         std::string env_str(env);
         if (env_str == "nccl") {
             ggml_backend_cuda_comm_init_nccl(ret);
+        } else if (env_str == "flat") {
+            ggml_backend_cuda_comm_init_nccl(ret);
+#ifdef GGML_USE_NCCL
+            // with 2 GPUs NCCL is as fast, the flat path wins from 3 GPUs
+            const size_t min_devices = ggml_cuda_ar_env_size("GGML_CUDA_AR_FLAT_MIN_DEVICES", 3);
+            // each GPU reads n parts over PCIe, so the size where NCCL is faster drops with n
+            const size_t max_bytes   = ggml_cuda_ar_env_size("GGML_CUDA_AR_FLAT_MAX_BYTES",
+                std::min<size_t>(64*1024, 1024*1024 / (n_backends*n_backends)));
+            if (ret->try_allreduce == ggml_backend_cuda_comm_try_allreduce_nccl && n_backends >= min_devices) {
+                ret->ar_flat = ggml_cuda_ar_flat_init(ret->dev_ids.data(), n_backends, max_bytes);
+                if (ret->ar_flat) {
+                    ret->try_allreduce = ggml_backend_cuda_comm_try_allreduce_flat;
+                }
+            }
+#endif // GGML_USE_NCCL
         } else if (env_str == "internal") {
             ggml_backend_cuda_comm_init_internal(ret);
         } else if (env_str == "none") {
