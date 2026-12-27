@@ -1,0 +1,31 @@
+prof T4-tg clock avg 1189 min 1189 maxT 55
+prof T4-m10-tg clock avg 1317.31 min 1189 maxT 53
+prof T4-m10-pp clock avg 1328 min 1328 maxT 53
+prof L2-tg clock avg 1244.6 min 1189 maxT 36
+prof L2-pp clock avg 1328 min 1328 maxT 38
+PROFOK
+T4-m10-K2                  code     67.39 t/s  accept 424/682=0.622  | 'The user wants a Python module implementing an LRU cache, a '
+T4-m10-K2                  prose    61.94 t/s  accept 382/768=0.497  | 'The user wants a detailed explanation of the Roman road netw'
+T4-base-K2                 code     51.88 t/s  accept 450/632=0.712  | 'The user wants a Python module implementing an LRU cache, a '
+T4-base-K2                 prose    43.86 t/s  accept 390/746=0.523  | 'The user wants a detailed explanation of the Roman road netw'
+L2-base-K2                 code     63.89 t/s  accept 444/642=0.692  | 'The user wants a Python module implementing an LRU cache, a '
+L2-base-K2                 prose    53.33 t/s  accept 378/770=0.491  | 'The user wants a detailed explanation of the Roman road netw'
+L2-base-K0                 code     49.38 t/s  accept 0/0=0.000  | 'The user wants a Python module implementing an LRU cache, a '
+L2-base-K0                 prose    49.40 t/s  accept 0/0=0.000  | 'The user wants a detailed explanation of the Roman road netw'
+T4-m10-K2 clock avg 1307.15 samples below 1150: 0 / 100 maxT 50
+T4-base-K2 clock avg 1305.58 samples below 1150: 0 / 124 maxT 50
+L2-base-K2 clock avg 1301.27 samples below 1150: 0 / 52 maxT 46
+L2-base-K0 clock avg 1308.83 samples below 1150: 0 / 58 maxT 45
+T2-base                    pp512@0        ub512     984.09 +- 2.60
+T2-base                    tg128@0        ub512      54.95 +- 0.48
+   clock avg 1327 min 1316
+   maxT 46C mem 12687MiB
+L2-base                    pp512@32768    ub512     386.15 +- 0.38
+L2-base                    tg128@32768    ub512      44.11 +- 0.00
+   clock avg 1328 min 1328
+   maxT 54C mem 13199MiB
+T4-m10gr                   pp512@32768    ub512     696.57 +- 2.18
+T4-m10gr                   tg128@32768    ub512      43.58 +- 0.29
+   clock avg 1328 min 1316
+   maxT 56C mem 7503MiB
+M5DONE

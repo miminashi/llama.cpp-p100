@@ -1,0 +1,40 @@
+L2-base                    pp512@0        ub512     629.51 +- 2.07
+L2-base                    tg128@0        ub512      50.43 +- 0.05
+   maxT 52C mem 12783MiB
+L2-m10                     pp512@0        ub512     730.43 +- 2.57
+L2-m10                     tg128@0        ub512      47.37 +- 0.05
+   maxT 52C mem 12783MiB
+L2-base-swap               pp512@0        ub512     628.41 +- 3.86
+L2-base-swap               tg128@0        ub512      50.63 +- 0.05
+   maxT 56C mem 12783MiB
+L2-m10-swap                pp512@0        ub512     727.56 +- 4.39
+L2-m10-swap                tg128@0        ub512      47.29 +- 0.05
+   maxT 56C mem 12783MiB
+L2-m10-graphs              pp512@0        ub512     728.14 +- 2.48
+L2-m10-graphs              tg128@0        ub512      46.33 +- 0.04
+   maxT 59C mem 12779MiB
+L4-base                    pp512@0        ub512     625.94 +- 3.45
+L4-base                    tg128@0        ub512      47.88 +- 1.93
+   maxT 62C mem 7073MiB
+T4-base-nccl               pp512@0        ub512    1031.01 +- 3.35
+T4-base-nccl               tg128@0        ub512      32.16 +- 0.20
+   maxT 66C mem 7175MiB
+T4-base-ncclLL             pp512@0        ub512     982.43 +- 7.45
+T4-base-ncclLL             tg128@0        ub512      31.94 +- 0.21
+   maxT 69C mem 7175MiB
+T4-m10-nccl                pp512@0        ub512     977.78 +- 3.16
+T4-m10-nccl                tg128@0        ub512      36.98 +- 0.26
+   maxT 72C mem 7181MiB
+T4-m10-flat                pp512@0        ub512     978.16 +- 2.54
+T4-m10-flat                tg128@0        ub512      41.72 +- 0.38
+   maxT 75C mem 7181MiB
+T4-m10-flat-exp            pp512@0        ub512    1246.76 +- 0.76
+T4-m10-flat-exp            tg128@0        ub512      37.79 +- 0.23
+   maxT 77C mem 7133MiB
+T4-m10-flat-exp-gr         pp512@0        ub512    1231.92 +- 27.20
+T4-m10-flat-exp-gr         tg128@0        ub512      48.62 +- 0.63
+   maxT 79C mem 7171MiB
+T4-m10-all                 pp512@0        ub512    1232.72 +- 26.84
+T4-m10-all                 tg128@0        ub512      48.38 +- 0.75
+   maxT 80C mem 9027MiB
+ALLDONE

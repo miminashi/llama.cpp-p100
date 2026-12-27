@@ -1,0 +1,38 @@
+usage: nsys profile [<args>] [application] [<application args>]
+ERROR: Specified input file (results/prof/L2-pp.nsys-rep) does not exist.
+usage: nsys profile [<args>] [application] [<application args>]
+ERROR: Specified input file (results/prof/L2-tg.nsys-rep) does not exist.
+usage: nsys profile [<args>] [application] [<application args>]
+ERROR: Specified input file (results/prof/T4-tg.nsys-rep) does not exist.
+usage: nsys profile [<args>] [application] [<application args>]
+ERROR: Specified input file (results/prof/T4-pp.nsys-rep) does not exist.
+usage: nsys profile [<args>] [application] [<application args>]
+ERROR: Specified input file (results/prof/T4-m10-tg.nsys-rep) does not exist.
+PROFDONE
+L2-base-K2                 code     63.67 t/s  accept 444/642=0.692  | 'The user wants a Python module implementing an LRU cache, a '
+L2-base-K2                 prose    53.30 t/s  accept 378/770=0.491  | 'The user wants a detailed explanation of the Roman road netw'
+L2-base-K0                 code     21.49 t/s  accept 0/0=0.000  | 'The user wants a Python module implementing an LRU cache, a '
+L2-base-K0                 prose    31.24 t/s  accept 0/0=0.000  | 'The user wants a detailed explanation of the Roman road netw'
+L2-m10-K2                  code     65.34 t/s  accept 426/674=0.632  | 'The user wants a Python module implementing an LRU cache, a '
+L2-m10-K2                  prose    55.43 t/s  accept 362/802=0.451  | 'The user wants a detailed explanation of the Roman road netw'
+L2-base-K1                 code     48.54 t/s  accept 342/424=0.807  | 'The user wants a Python module implementing an LRU cache, a '
+L2-base-K1                 prose    47.58 t/s  accept 304/460=0.661  | 'The user wants a detailed explanation of the Roman road netw'
+T4-base-K2                 code     51.91 t/s  accept 450/632=0.712  | 'The user wants a Python module implementing an LRU cache, a '
+T4-base-K2                 prose    43.48 t/s  accept 390/746=0.523  | 'The user wants a detailed explanation of the Roman road netw'
+MTPDONE
+L2-m10                     pp512@32768    ub512     422.14 +- 1.61
+L2-m10                     tg128@32768    ub512      41.41 +- 0.01
+   maxT 80C mem 13199MiB
+L2-base                    pp512@32768    ub512     229.22 +- 11.64
+L2-base                    tg128@32768    ub512      41.88 +- 1.33
+   maxT 80C mem 13199MiB
+T4-base                    pp512@32768    ub512     506.96 +- 1.47
+T4-base                    tg128@32768    ub512      24.85 +- 0.01
+   maxT 80C mem 7515MiB
+T4-m10                     pp512@32768    ub512     535.33 +- 5.01
+T4-m10                     tg128@32768    ub512      34.79 +- 0.10
+   maxT 80C mem 7443MiB
+L2-ub1024                  pp4096@0       ub1024    922.94 +- 1.97
+   maxT 80C mem 14685MiB
+L2-ub2048                  pp4096@0       ub2048    752.54 +- 53.53
+   maxT 80C mem 14685MiB

@@ -1,0 +1,19 @@
+T2-base-K2                 code     65.18 t/s  accept 440/648=0.679  | 'The user wants a Python module implementing an LRU cache, a '
+T2-base-K2                 prose    54.39 t/s  accept 374/780=0.479  | 'The user asks for a detailed explanation of the Roman road n'
+T2-base                    pp512@32768    ub512     610.90 +- 3.33
+T2-base                    tg128@32768    ub512      49.02 +- 0.08
+   clock avg 1328 min 1328
+   maxT 64C mem 13187MiB
+T4-base                    pp512@32768    ub512     624.59 +- 3.63
+T4-base                    tg128@32768    ub512      31.57 +- 0.15
+   clock avg 1328 min 1316
+   maxT 63C mem 7515MiB
+T4-base                    pp4096@0       ub512     998.86 +- 2.57
+T4-base                    pp4096@0       ub2048   1249.88 +- 0.08
+   clock avg 1328 min 1328
+   maxT 63C mem 8961MiB
+T4-m10                     pp4096@0       ub512    1194.57 +- 2.68
+T4-m10                     pp4096@0       ub2048   1440.91 +- 9.62
+   clock avg 1328 min 1328
+   maxT 64C mem 8879MiB
+M6DONE
