@@ -82,16 +82,34 @@ static __device__ __forceinline__ void k4_scale_min(int s, uint32_t u0, uint32_t
     m  = (float) ((mm >> b) & 0xFF);
 }
 
-// H bytes per row and step: the weights 64*j + v + (0..H-1) from the low and 64*j + 32 + v + (0..H-1) from the high nibbles
+// 16 bytes at a 2-byte aligned address, reads up to 8 bytes after them
+static __device__ __forceinline__ uint4 load16_a2(const uint8_t * p) {
+    const uint2 * a = (const uint2 *) ((uintptr_t) p & ~(uintptr_t) 7);
+    const uint32_t o = ((uintptr_t) p & 7)*8;
+    const uint2 u0 = __ldg(a), u1 = __ldg(a + 1), u2 = __ldg(a + 2);
+    const bool s = o >= 32;
+    const uint32_t w0 = s ? u0.y : u0.x, w1 = s ? u1.x : u0.y, w2 = s ? u1.y : u1.x, w3 = s ? u2.x : u1.y, w4 = s ? u2.y : u2.x;
+    return make_uint4(__funnelshift_r(w0, w1, o), __funnelshift_r(w1, w2, o), __funnelshift_r(w2, w3, o), __funnelshift_r(w3, w4, o));
+}
+
+// H bytes per row and step: the weights 2*HI*j + v + (0..H-1) from the low and 2*HI*j + HI + v + (0..H-1) from the high nibbles
 struct q4_K {
     static constexpr int bytes = 144;
     static constexpr int H     = 32;
+    static constexpr int HI    = 32;
     static constexpr int QB    = 4;
 };
 struct q5_K {
     static constexpr int bytes = 176;
     static constexpr int H     = 16;
+    static constexpr int HI    = 32;
     static constexpr int QB    = 5;
+};
+struct q6_K {
+    static constexpr int bytes = 210;
+    static constexpr int H     = 16;
+    static constexpr int HI    = 64;
+    static constexpr int QB    = 6;
 };
 
 struct args {
@@ -149,18 +167,31 @@ static __device__ __forceinline__ void run(const args & a, const tile & tl, cons
     }
 
     uint4 hd[NR];
+    float d6[T::QB == 6 ? NR : 1];
     const int nstep = a.K/(2*H);
     for (int t = 0; t < nstep; t++) {
         const int sb = t/(QK/(2*H));
         const int ts = t%(QK/(2*H));
-        const int j  = ts/(32/H);
-        const int v  = (ts%(32/H))*H;
+        const int j  = ts/(T::HI/H);
+        const int v  = (ts%(T::HI/H))*H;
 
         uint32_t q[NR][NW];
-        uint32_t h[NR][T::QB == 5 ? NW : 1];
+        uint32_t h[NR][T::QB == 4 ? 1 : NW];
 #pragma unroll
         for (int r = 0; r < NR; r++) {
             const uint8_t * b = Wr[r] + (int64_t) sb*T::bytes;
+            if constexpr (T::QB == 6) {
+                if (ts == 0) {
+                    hd[r] = load16_a2(b + 192);
+                    d6[r] = __half2float(*(const half *) (b + 208));
+                }
+                const uint4 w = load16_a2(b + 64*j + v);
+                const uint4 g = load16_a2(b + 128 + 32*j + v%32);
+                const int   s = v < 32 ? 0 : 2;
+                q[r][0] = w.x; q[r][1] = w.y; q[r][2] = w.z; q[r][3] = w.w;
+                h[r][0] = g.x >> s; h[r][1] = g.y >> s; h[r][2] = g.z >> s; h[r][3] = g.w >> s;
+                continue;
+            }
             if (ts == 0) {
                 hd[r] = __ldg((const uint4 *) b);
             }
@@ -180,7 +211,7 @@ static __device__ __forceinline__ void run(const args & a, const tile & tl, cons
         for (int i = 0; i < XT; i++) {
             const int kk = ((tid + i*NT)/C)*4;
             if (kk < 2*H) {
-                x[i] = __ldg((const float4 *) (Xc[i] + sb*QK + 64*j + v + (kk < H ? kk : 32 + kk - H)));
+                x[i] = __ldg((const float4 *) (Xc[i] + sb*QK + 2*T::HI*j + v + (kk < H ? kk : T::HI + kk - H)));
             }
         }
         __syncthreads();
@@ -200,6 +231,13 @@ static __device__ __forceinline__ void run(const args & a, const tile & tl, cons
         constexpr float QS = 1 << T::QB;
 #pragma unroll
         for (int r = 0; r < NR; r++) {
+            if constexpr (T::QB == 6) {
+                const uint32_t s1 = j == 0 ? hd[r].x : hd[r].z;
+                const uint32_t s2 = j == 0 ? hd[r].y : hd[r].w;
+                d1[r] = d6[r]*(float) (int8_t) (s1 >> (v/2))*QS; c1[r] = -1.5f*d1[r]; // f - 1 - 32/64
+                d2[r] = d6[r]*(float) (int8_t) (s2 >> (v/2))*QS; c2[r] = -1.5f*d2[r];
+                continue;
+            }
             float sc, m;
             const float2 dm = __half22float2(*(const __half2 *) &hd[r].x);
             k4_scale_min(2*j,     hd[r].y, hd[r].z, hd[r].w, sc, m); d1[r] = dm.x*sc*QS; c1[r] = -d1[r] - dm.y*m;
@@ -219,6 +257,9 @@ static __device__ __forceinline__ void run(const args & a, const tile & tl, cons
                         uint32_t u = 0x3F800000u;
                         if constexpr (T::QB == 4) {
                             u |= (sq <= 19 ? q[r][0] << (sq <= 19 ? 19 - sq : 0) : q[r][0] >> (sq <= 19 ? 0 : sq - 19)) & 0x00780000u;
+                        } else if constexpr (T::QB == 6) {
+                            u |= (sq <= 17 ? q[r][0] << (sq <= 17 ? 17 - sq : 0) : q[r][0] >> (sq <= 17 ? 0 : sq - 17)) & 0x001E0000u;
+                            u |= (sq <= 21 ? h[r][0] << (sq <= 21 ? 21 - sq : 0) : h[r][0] >> (sq <= 21 ? 0 : sq - 21)) & 0x00600000u;
                         } else {
                             u |= (sq <= 18 ? q[r][0] << (sq <= 18 ? 18 - sq : 0) : q[r][0] >> (sq <= 18 ? 0 : sq - 18)) & 0x003C0000u;
                             const int sh = 8*b + n;
@@ -247,7 +288,7 @@ static __device__ __forceinline__ void run(const args & a, const tile & tl, cons
 #pragma unroll
                 for (int l = 0; l + 1 < NW; l++) {
                     q[r][l] = q[r][l + 1];
-                    if constexpr (T::QB == 5) {
+                    if constexpr (T::QB != 4) {
                         h[r][l] = h[r][l + 1];
                     }
                 }
@@ -332,15 +373,17 @@ static __global__ void reduce(const float * __restrict__ S, const float * __rest
 }
 
 static int type_id(const ggml_tensor * t) {
-    return t->type == GGML_TYPE_Q4_K ? 0 : t->type == GGML_TYPE_Q5_K ? 1 : -1;
+    return t->type == GGML_TYPE_Q4_K ? 0 : t->type == GGML_TYPE_Q5_K ? 1 : t->type == GGML_TYPE_Q6_K ? 2 : -1;
 }
 
 static void launch(const int type, const args & a, const tile * tiles, const int max_tiles, cudaStream_t stream) {
     const dim3 grid((a.M + BM - 1)/BM, max_tiles);
     if (type == 0) {
         mm<q4_K><<<grid, NT, 0, stream>>>(a, tiles);
-    } else {
+    } else if (type == 1) {
         mm<q5_K><<<grid, NT, 0, stream>>>(a, tiles);
+    } else {
+        mm<q6_K><<<grid, NT, 0, stream>>>(a, tiles);
     }
     CUDA_CHECK(cudaGetLastError());
 }
@@ -400,7 +443,7 @@ bool ggml_cuda_mul_mat_id_nodp4a_ok(const ggml_tensor * dst, const int cc) {
         dst->ne[2] > MMVQ_MAX_BATCH_SIZE && src0->ne[0] % mmid_nodp4a::QK == 0 && src0->ne[1] <= INT_MAX/2 && src0->ne[2] <= 2048 &&
         src0->ne[3] == 1 && src1->ne[3] == 1 && ids->ne[2] == 1 && ids->ne[3] == 1 && ids->ne[0]*ids->ne[1]/mmid_nodp4a::NC + src0->ne[2] <= 65535 && // grid size
         src0->nb[0] == ggml_type_size(src0->type) && src1->nb[0] == sizeof(float) && dst->nb[0] == sizeof(float) &&
-        src0->nb[1] % 16 == 0 && src0->nb[2] % 16 == 0 && src1->nb[1] % 16 == 0 && src1->nb[2] % 16 == 0;
+        src0->nb[1] % (src0->type == GGML_TYPE_Q6_K ? 2 : 16) == 0 && src0->nb[2] % (src0->type == GGML_TYPE_Q6_K ? 2 : 16) == 0 && src1->nb[1] % 16 == 0 && src1->nb[2] % 16 == 0;
 }
 
 static bool ggml_cuda_mmid_aligned(const ggml_tensor * mm) {

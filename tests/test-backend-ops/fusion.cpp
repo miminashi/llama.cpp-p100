@@ -4973,6 +4973,12 @@ void add_eval_cases_fusion(std::vector<std::unique_ptr<test_case>> & test_cases)
         test_cases.emplace_back(new test_moe_ffn(type_a, type_down, 2048,  512,  8, 4, 130, 8));
         test_cases.emplace_back(new test_moe_ffn(type_a, type_down, 1024,  512, 32, 8, 512, 0, true));
     }
+    // expert strides of Q6_K are not a multiple of 16
+    for (ggml_type type_a : { GGML_TYPE_Q5_K, GGML_TYPE_Q6_K }) {
+        test_cases.emplace_back(new test_moe_ffn(type_a, GGML_TYPE_Q6_K,  256,  256,  4, 2,   9));
+        test_cases.emplace_back(new test_moe_ffn(type_a, GGML_TYPE_Q6_K, 1024,  768, 16, 8,  64, 4));
+        test_cases.emplace_back(new test_moe_ffn(type_a, GGML_TYPE_Q6_K, 2048,  512, 32, 8, 512, 0, true));
+    }
 
     // one of 8 devices of a 256 expert model
     test_cases.emplace_back(new test_moe_ffn(GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, 2048, 512, 32, 8, 512, 64));
