@@ -17,3 +17,6 @@ void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up
 
 // RMS_NORM + MUL, keeps the fp16 activations for the matmuls that read src1 (mul or a view of all of it); false if not supported
 bool ggml_cuda_gp100_rms_norm_mul(ggml_backend_cuda_context & ctx, const ggml_tensor * rms_norm, ggml_tensor * mul, const ggml_tensor * src1);
+
+// F32 or BF16 matrix-vector products with up to MMVQ_MAX_BATCH_SIZE columns; false if not supported
+bool ggml_cuda_gp100_mmv_fp(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst);

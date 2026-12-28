@@ -2776,6 +2776,12 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
             if ((n->op == GGML_OP_MUL_MAT || n->op == GGML_OP_MUL_MAT_ID) && ggml_is_quantized(n->src[0]->type) &&
                     (n->src[1] == mul || n->src[1]->view_src == mul)) {
                 mm = n;
+                // the generic kernels do not read the fp16 activations
+                if (n->op == GGML_OP_MUL_MAT &&
+                        !ggml_cuda_gp100_mmvq_supported(ggml_cuda_info().devices[cuda_ctx->device].cc, n->src[0], n->src[1], nullptr, n, nullptr)) {
+                    mm = nullptr;
+                    break;
+                }
             }
         }
         if (mm == nullptr || !ggml_cuda_gp100_rms_norm_mul(*cuda_ctx, node, cgraph->nodes[i + 1], mm->src[1])) {

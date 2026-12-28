@@ -152,11 +152,12 @@ static __global__ void unary_op_kernel_strided(
         return;
     }
 
-    int64_t rem = i;
-    const int64_t i0 = rem % ne00; rem /= ne00;
-    const int64_t i1 = rem % ne01; rem /= ne01;
-    const int64_t i2 = rem % ne02;
-    const int64_t i3 = rem / ne02;
+    // the number of elements fits in an int, 32-bit divisions are much faster
+    uint32_t rem = i;
+    const uint32_t i0 = rem % (uint32_t) ne00; rem /= (uint32_t) ne00;
+    const uint32_t i1 = rem % (uint32_t) ne01; rem /= (uint32_t) ne01;
+    const uint32_t i2 = rem % (uint32_t) ne02;
+    const uint32_t i3 = rem / (uint32_t) ne02;
     const size_t src_byte_offset = i0 * nb00 + i1 * nb01 + i2 * nb02 + i3 * nb03;
     const size_t dst_byte_offset = i0 * nb0  + i1 * nb1  + i2 * nb2  + i3 * nb3;
     const T * src_ptr = (const T *)((const char *)x   + src_byte_offset);
