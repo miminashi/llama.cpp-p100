@@ -1,6 +1,7 @@
 #include "mmid-nodp4a.cuh"
 #include "common-arch.cuh"
 #include "mmvq.cuh"
+#include "mmvq-gp100.cuh"
 
 #include <climits>
 #include <cstdlib>
@@ -433,17 +434,22 @@ static args make_args(const ggml_tensor * mm, const plan_bufs & p) {
 
 } // namespace mmid_nodp4a
 
-bool ggml_cuda_mul_mat_id_nodp4a_ok(const ggml_tensor * dst, const int cc) {
+// few: up to MMVQ_MAX_BATCH_SIZE tokens
+static bool ggml_cuda_mmid_nodp4a_ok(const ggml_tensor * dst, const int cc, const bool few) {
     static const bool enabled = getenv("GGML_CUDA_MMID_BATCH") == nullptr || atoi(getenv("GGML_CUDA_MMID_BATCH")) != 0;
     const ggml_tensor * src0 = dst->src[0];
     const ggml_tensor * src1 = dst->src[1];
     const ggml_tensor * ids  = dst->src[2];
     return enabled && GGML_CUDA_CC_IS_NVIDIA(cc) && cc < GGML_CUDA_CC_DP4A && mmid_nodp4a::type_id(src0) >= 0 &&
         ggml_get_src_scale(dst, 0) == nullptr && src1->type == GGML_TYPE_F32 && dst->type == GGML_TYPE_F32 && ids->type == GGML_TYPE_I32 &&
-        dst->ne[2] > MMVQ_MAX_BATCH_SIZE && src0->ne[0] % mmid_nodp4a::QK == 0 && src0->ne[1] <= INT_MAX/2 && src0->ne[2] <= 2048 &&
+        (dst->ne[2] <= MMVQ_MAX_BATCH_SIZE) == few && src0->ne[0] % mmid_nodp4a::QK == 0 && src0->ne[1] <= INT_MAX/2 && src0->ne[2] <= 2048 &&
         src0->ne[3] == 1 && src1->ne[3] == 1 && ids->ne[2] == 1 && ids->ne[3] == 1 && ids->ne[0]*ids->ne[1]/mmid_nodp4a::NC + src0->ne[2] <= 65535 && // grid size
         src0->nb[0] == ggml_type_size(src0->type) && src1->nb[0] == sizeof(float) && dst->nb[0] == sizeof(float) &&
         src0->nb[1] % (src0->type == GGML_TYPE_Q6_K ? 2 : 16) == 0 && src0->nb[2] % (src0->type == GGML_TYPE_Q6_K ? 2 : 16) == 0 && src1->nb[1] % 16 == 0 && src1->nb[2] % 16 == 0;
+}
+
+bool ggml_cuda_mul_mat_id_nodp4a_ok(const ggml_tensor * dst, const int cc) {
+    return ggml_cuda_mmid_nodp4a_ok(dst, cc, /*few =*/ false);
 }
 
 static bool ggml_cuda_mmid_aligned(const ggml_tensor * mm) {
@@ -461,8 +467,9 @@ void ggml_cuda_mul_mat_id_nodp4a(ggml_backend_cuda_context & ctx, ggml_tensor * 
 
 bool ggml_cuda_moe_nodp4a_ok(const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * glu, const ggml_tensor * down,
                              const ggml_tensor * weights, const ggml_tensor * dst, const int cc) {
+    const bool few = up->ne[2] <= MMVQ_MAX_BATCH_SIZE;
     for (const ggml_tensor * mm : { up, gate, down }) {
-        if (!ggml_cuda_mul_mat_id_nodp4a_ok(mm, cc) || !ggml_cuda_mmid_aligned(mm) || mm->src[2] != up->src[2] ||
+        if (!ggml_cuda_mmid_nodp4a_ok(mm, cc, few) || !ggml_cuda_mmid_aligned(mm) || mm->src[2] != up->src[2] ||
                 memcmp(mm->op_params, up->op_params, sizeof(up->op_params)) != 0) {
             return false;
         }
@@ -470,6 +477,15 @@ bool ggml_cuda_moe_nodp4a_ok(const ggml_tensor * up, const ggml_tensor * gate, c
     auto overlap = [](const ggml_tensor * a, const ggml_tensor * b) {
         return (const char *) a->data < (const char *) b->data + ggml_nbytes(b) && (const char *) b->data < (const char *) a->data + ggml_nbytes(a);
     };
+    if (few) {
+        // the kernels of ggml_cuda_gp100_moe
+        const ggml_tensor * ids = up->src[2];
+        if (cc != GGML_CUDA_CC_PASCAL || up->src[0]->type != gate->src[0]->type || up->src[0]->nb[1] != gate->src[0]->nb[1] ||
+                up->src[0]->nb[2] != gate->src[0]->nb[2] || up->src[1]->ne[1] != 1 || up->src[1]->ne[2] != ids->ne[1] ||
+                ids->nb[0] != sizeof(int32_t) || overlap(dst, ids)) {
+            return false;
+        }
+    }
     return ggml_get_glu_op(glu) == GGML_GLU_OP_SWIGLU && ggml_get_op_params_i32(glu, 1) == 0 && glu->src[0] == gate && glu->src[1] == up &&
         up->src[1] == gate->src[1] && down->src[1] == glu && ggml_are_same_shape(up->src[0], gate->src[0]) &&
         down->src[0]->ne[2] == up->src[0]->ne[2] && ggml_is_contiguous(down) && ggml_is_contiguous(dst) && ggml_is_contiguous(weights) &&
@@ -479,6 +495,10 @@ bool ggml_cuda_moe_nodp4a_ok(const ggml_tensor * up, const ggml_tensor * gate, c
 void ggml_cuda_moe_nodp4a(ggml_backend_cuda_context & ctx, const ggml_tensor * up, const ggml_tensor * gate,
                           const ggml_tensor * down, const ggml_tensor * weights, ggml_tensor * dst) {
     using namespace mmid_nodp4a;
+    if (up->ne[2] <= MMVQ_MAX_BATCH_SIZE) {
+        ggml_cuda_gp100_moe(ctx, up, gate, down, weights, dst);
+        return;
+    }
     cudaStream_t stream = ctx.stream();
     plan_bufs p(ctx, up);
 

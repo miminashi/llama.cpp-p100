@@ -163,7 +163,7 @@ template <> struct gp100_kq<GGML_TYPE_Q4_K> { typedef block_q4_K block; static c
 template <> struct gp100_kq<GGML_TYPE_Q5_K> { typedef block_q5_K block; static constexpr int qs_u4 = 3; static constexpr bool has_qh = true;  };
 
 template <ggml_type type, int R, bool GLU>
-static __global__ void __launch_bounds__(128) gp100_mmvq_kq(
+static __device__ __forceinline__ void gp100_mmvq_kq_body(
         const void * __restrict__ vW, const void * __restrict__ vG, const half * __restrict__ y, const float2 * __restrict__ ys, const float * __restrict__ s16,
         float * __restrict__ dst, const int nrows, const int nsb, const int stride_row) {
 #if __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
@@ -257,6 +257,18 @@ static __global__ void __launch_bounds__(128) gp100_mmvq_kq(
     }
 
     gp100_store<R, GLU>(sum, dst, row0, nrows, lane);
+#else
+    GGML_UNUSED_VARS(vW, vG, y, ys, s16, dst, nrows, nsb, stride_row);
+    NO_DEVICE_CODE;
+#endif // __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
+}
+
+template <ggml_type type, int R, bool GLU>
+static __global__ void __launch_bounds__(128) gp100_mmvq_kq(
+        const void * __restrict__ vW, const void * __restrict__ vG, const half * __restrict__ y, const float2 * __restrict__ ys, const float * __restrict__ s16,
+        float * __restrict__ dst, const int nrows, const int nsb, const int stride_row) {
+#if __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
+    gp100_mmvq_kq_body<type, R, GLU>(vW, vG, y, ys, s16, dst, nrows, nsb, stride_row);
 #else
     GGML_UNUSED_VARS(vW, vG, y, ys, s16, dst, nrows, nsb, stride_row);
     NO_DEVICE_CODE;
@@ -575,7 +587,7 @@ static __device__ __forceinline__ float gp100_s8_f(const uint32_t w, const int s
 // i.e. 8 weights of each of 4 sixteen-wide sub-blocks. q (0..63) is used as a subnormal half; the -32
 // offset is removed in fp32 with the per-16 sums, once per sub-block by the even thread of each pair.
 template <int R, bool GLU>
-static __global__ void __launch_bounds__(128) gp100_mmvq_q6_K(
+static __device__ __forceinline__ void gp100_mmvq_q6_K_body(
         const void * __restrict__ vW, const void * __restrict__ vG, const half * __restrict__ y, const float2 * __restrict__ ys, const float * __restrict__ s16,
         float * __restrict__ dst, const int nrows, const int nsb, const int stride_row) {
 #if __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
@@ -699,6 +711,18 @@ static __global__ void __launch_bounds__(128) gp100_mmvq_q6_K(
     }
 
     gp100_store<R, GLU>(sum, dst, row0, nrows, lane);
+#else
+    GGML_UNUSED_VARS(vW, vG, y, ys, s16, dst, nrows, nsb, stride_row);
+    NO_DEVICE_CODE;
+#endif // __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
+}
+
+template <int R, bool GLU>
+static __global__ void __launch_bounds__(128) gp100_mmvq_q6_K(
+        const void * __restrict__ vW, const void * __restrict__ vG, const half * __restrict__ y, const float2 * __restrict__ ys, const float * __restrict__ s16,
+        float * __restrict__ dst, const int nrows, const int nsb, const int stride_row) {
+#if __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
+    gp100_mmvq_q6_K_body<R, GLU>(vW, vG, y, ys, s16, dst, nrows, nsb, stride_row);
 #else
     GGML_UNUSED_VARS(vW, vG, y, ys, s16, dst, nrows, nsb, stride_row);
     NO_DEVICE_CODE;
@@ -1127,6 +1151,95 @@ static __global__ void __launch_bounds__(128) gp100_mmvq_b32(
 #endif // __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
 }
 
+// Q8_0 with contiguous rows of NB <= 8 blocks: a warp takes 32*Q consecutive blocks, that is 32*Q/NB rows, so all lanes have work
+template <int NB, int Q>
+static __global__ void __launch_bounds__(128) gp100_mmvq_q8_0_short(
+        const char * __restrict__ W, const half * __restrict__ y, const float2 * __restrict__ ys, float * __restrict__ dst, const int nrows) {
+#if __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
+    constexpr int SEG_U4 = Q * 68; // 32 blocks are 1088 bytes
+    constexpr int NL     = (SEG_U4 + WARP_SIZE - 1) / WARP_SIZE;
+    __shared__ uint4 stage[4][SEG_U4 + 1]; // +1: the funnel-shifted reads of the last block touch one word past it
+
+    const int     lane  = threadIdx.x % WARP_SIZE;
+    const int     warp  = threadIdx.x / WARP_SIZE;
+    const int64_t b0    = ((int64_t) blockIdx.x * 4 + warp) * Q * 32;
+    const int64_t total = (int64_t) nrows * NB;
+    const int     nu4   = (max((int64_t) 0, min(total - b0, (int64_t) Q * 32)) * 34 + 15) / 16;
+
+    const uint4 * src = (const uint4 *) (W + b0 * 34);
+    uint4 v[NL];
+#pragma unroll
+    for (int i = 0; i < NL; i++) {
+        const int j = i * WARP_SIZE + lane;
+        v[i] = j < nu4 ? __ldg(src + j) : make_uint4(0, 0, 0, 0);
+    }
+    const int     c  = lane % NB;
+    const uint4 * yp = (const uint4 *) (y + 32 * c);
+    const uint4  yv[4] = {__ldg(yp), __ldg(yp + 1), __ldg(yp + 2), __ldg(yp + 3)};
+    const float2 sc = __ldg(ys + c); // {rescale, sum}
+    const half2 * Y = (const half2 *) yv;
+#pragma unroll
+    for (int i = 0; i < NL; i++) {
+        const int j = i * WARP_SIZE + lane;
+        if (j < SEG_U4) {
+            stage[warp][j] = v[i];
+        }
+    }
+    __syncwarp();
+
+    float sum[Q];
+#pragma unroll
+    for (int i = 0; i < Q; i++) {
+        const uint8_t  * bb  = (const uint8_t *) &stage[warp][0] + 34 * (i * 32 + lane);
+        const uint32_t * w   = (const uint32_t *) ((uintptr_t) bb & ~(uintptr_t) 3);
+        const uint32_t   shf = ((uintptr_t) bb & 3) * 8; // 0 or 16
+        const half       d   = __ushort_as_half((unsigned short) (__funnelshift_r(w[0], w[1], shf) & 0xFFFF));
+        const int        qo  = (shf + 16) / 32;
+        const uint32_t   qsh = (shf + 16) % 32;
+        half2 acc = __float2half2_rn(0.0f);
+#pragma unroll
+        for (int k = 0; k < 8; k++) {
+            const uint32_t q  = __funnelshift_r(w[qo + k], w[qo + k + 1], qsh) ^ 0x80808080u; // q + 128, per byte
+            const uint32_t p0 = __byte_perm(q, 0, 0x4140);
+            const uint32_t p1 = __byte_perm(q, 0, 0x4342);
+            acc = __hfma2(*(const half2 *) &p0, Y[2*k + 0], acc);
+            acc = __hfma2(*(const half2 *) &p1, Y[2*k + 1], acc);
+        }
+        const float s = __half2float(__hadd(__low2half(acc), __high2half(acc)));
+        sum[i] = __half2float(d) * fmaf(s, sc.x, -128.0f * sc.y);
+    }
+#pragma unroll
+    for (int i = 0; i < Q; i++) {
+#pragma unroll
+        for (int o = NB / 2; o > 0; o >>= 1) {
+            sum[i] += __shfl_xor_sync(0xFFFFFFFF, sum[i], o);
+        }
+        const int64_t b = b0 + i * 32 + lane;
+        if (c == 0 && b < total) {
+            dst[b / NB] = sum[i];
+        }
+    }
+#else
+    GGML_UNUSED_VARS(W, y, ys, dst, nrows);
+    NO_DEVICE_CODE;
+#endif // __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
+}
+
+template <int NB>
+static void gp100_launch_q8_0_short(const ggml_tensor * src0, const half * y, const float2 * ys, float * dst, cudaStream_t stream) {
+    const int64_t nblk = src0->ne[1] * NB;
+    const char *  W    = (const char *) src0->data;
+    if (nblk >= 32768) {
+        gp100_mmvq_q8_0_short<NB, 4><<<(nblk + 511) / 512, 128, 0, stream>>>(W, y, ys, dst, src0->ne[1]);
+    } else {
+        gp100_mmvq_q8_0_short<NB, 1><<<(nblk + 127) / 128, 128, 0, stream>>>(W, y, ys, dst, src0->ne[1]);
+    }
+}
+
+static bool gp100_is_q8_0_short(const ggml_tensor * src0) {
+    return src0->type == GGML_TYPE_Q8_0 && (src0->ne[0] == 128 || src0->ne[0] == 256) && src0->nb[1] == ggml_row_size(src0->type, src0->ne[0]);
+}
+
 // Q8_0 (and IQ4_NL, not dispatched: slower than the generic kernel) with 2..8 columns: gp100_mmvq_b32's staging, each lane's block unpacked ONCE into 16 half2 registers,
 // then every column FMA'd against them. Activation reads use a clamped block index so they are unconditional (and
 // identical for every row, so they are loaded once per column; see gp100_mmvq_q6_K_nc); `act` gates only the sum.
@@ -1487,6 +1600,10 @@ bool ggml_cuda_gp100_mmvq_supported(const int cc, const ggml_tensor * src0, cons
         // tok/s aggregate), so it takes 2..4 columns only
         return false;
     }
+    if (gp100_is_q8_0_short(src0) && ncols == 1 && !fusion) {
+        return src1->ne[3] == 1 && dst->nb[0] == sizeof(float) && src0->ne[2] == 1 && src0->ne[3] == 1 && src1->nb[0] == sizeof(float) &&
+               (uintptr_t) src0->data % 16 == 0;
+    }
     return src1->ne[3] == 1 && dst->nb[0] == sizeof(float) &&
            src0->ne[2] == 1 && src0->ne[3] == 1 && src1->nb[0] == sizeof(float) &&
            src0->ne[0] % QK_K == 0 && src0->nb[1] % 2 == 0 && (uintptr_t) src0->data % 16 == 0 &&
@@ -1693,23 +1810,32 @@ static bool gp100_cache_enabled() {
     return !no_cache;
 }
 
-void ggml_cuda_gp100_mmvq(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst,
-                          const ggml_cuda_mm_fusion_args_host * fusion) {
-    cudaStream_t stream = ctx.stream();
-    const int64_t K     = src0->ne[0];
-    const int64_t nrows = src0->ne[1];
+// the tensor that holds the data: src1 itself or the source of a view or reshape
+static const ggml_tensor * gp100_act_key(const ggml_tensor * src1) {
+    return (src1->op == GGML_OP_VIEW || src1->op == GGML_OP_RESHAPE) && src1->view_src != nullptr && src1->view_offs == 0 ? src1->view_src : src1;
+}
+
+struct gp100_act {
+    half   * y;
+    float2 * ys;
+    float  * s16;
+};
+
+// the fp16 activations of src1, from the cache if the last conversion was the same
+static gp100_act gp100_get_act(ggml_backend_cuda_context & ctx, const ggml_tensor * src1, ggml_cuda_pool_alloc<char> & tmp) {
+    const int64_t K     = src1->ne[0];
     const int     ncols = gp100_ncols(src1);
     const int     nb32  = K / 32;
 
-    ggml_cuda_pool_alloc<char> tmp(ctx.pool());
+    const ggml_tensor * key = gp100_act_key(src1);
     char * base;
     size_t off_ys  = GP100_OFF_YS;
     size_t off_s16 = GP100_OFF_S16;
     bool   hit = false;
     if (gp100_cache_enabled() && K * ncols <= GP100_ACT_CACHE_MAX_K) {
         ggml_cuda_gp100_act_cache & c = gp100_cache(ctx);
-        hit = c.src1 == src1 && c.data == src1->data && c.K == K && c.ncols == ncols && c.epoch == ctx.graph_epoch;
-        c.src1 = src1; c.data = src1->data; c.K = K; c.ncols = ncols; c.epoch = ctx.graph_epoch;
+        hit = c.src1 == key && c.data == src1->data && c.K == K && c.ncols == ncols && c.epoch == ctx.graph_epoch;
+        c.src1 = key; c.data = src1->data; c.K = K; c.ncols = ncols; c.epoch = ctx.graph_epoch;
         base = c.buf;
     } else {
         // sized for THIS matmul: a fixed GP100_ACT_BYTES overflows once K * ncols > GP100_ACT_CACHE_MAX_K
@@ -1724,7 +1850,28 @@ void ggml_cuda_gp100_mmvq(ggml_backend_cuda_context & ctx, const ggml_tensor * s
     float  * s16 = (float  *) (base + off_s16);
     if (!hit) {
         const int nblk = nb32 * ncols;
-        gp100_prep_act<<<(nblk + 3) / 4, 128, 0, stream>>>((const float *) src1->data, y, ys, s16, nblk, nb32, gp100_col_stride(src1));
+        gp100_prep_act<<<(nblk + 3) / 4, 128, 0, ctx.stream()>>>((const float *) src1->data, y, ys, s16, nblk, nb32, gp100_col_stride(src1));
+    }
+    return { y, ys, s16 };
+}
+
+void ggml_cuda_gp100_mmvq(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst,
+                          const ggml_cuda_mm_fusion_args_host * fusion) {
+    cudaStream_t stream = ctx.stream();
+    const int64_t K     = src0->ne[0];
+    const int64_t nrows = src0->ne[1];
+    const int     ncols = gp100_ncols(src1);
+
+    ggml_cuda_pool_alloc<char> tmp(ctx.pool());
+    const auto [y, ys, s16] = gp100_get_act(ctx, src1, tmp);
+
+    if (ncols == 1 && !fusion && gp100_is_q8_0_short(src0)) {
+        if (K == 128) {
+            gp100_launch_q8_0_short<4>(src0, y, ys, (float *) dst->data, stream);
+        } else {
+            gp100_launch_q8_0_short<8>(src0, y, ys, (float *) dst->data, stream);
+        }
+        return;
     }
 
     const int nsb        = K / QK_K;
@@ -1736,4 +1883,115 @@ void ggml_cuda_gp100_mmvq(ggml_backend_cuda_context & ctx, const ggml_tensor * s
     } else {
         gp100_dispatch<false>(src0->type, src0->data, nullptr,            y, ys, s16, (float *) dst->data, nrows, nsb, stride_row, stream);
     }
+}
+
+// routed experts of a few tokens, one slot (token, used expert) per blockIdx.y
+struct gp100_moe_ids {
+    const int32_t * ids;
+    int             stride; // of the tokens
+    int             neu;    // used experts per token
+    int             offset; // first local expert
+    int             n_exp;  // local experts
+
+    // the local index of the expert of a slot, or -1
+    __device__ __forceinline__ int local(const int slot) const {
+        const int gid = ids[(slot / neu) * stride + slot % neu];
+        const int e   = gid - offset;
+        return gid >= 0 && e >= 0 && e < n_exp ? e : -1;
+    }
+};
+
+// act_per_slot: the activations are one column per slot, not per token
+template <ggml_type type, int R, bool GLU>
+static __global__ void __launch_bounds__(128) gp100_moe_mm(
+        const char * __restrict__ vW, const char * __restrict__ vG, const half * __restrict__ y, const float2 * __restrict__ ys, const float * __restrict__ s16,
+        float * __restrict__ dst, const int nrows, const int nsb, const int stride_row, const int64_t nb2, const bool act_per_slot, const gp100_moe_ids m) {
+#if __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
+    const int slot = blockIdx.y;
+    const int e    = m.local(slot);
+    if (e < 0) {
+        return;
+    }
+    const int64_t K = nsb * QK_K;
+    const int64_t c = act_per_slot ? slot : slot / m.neu;
+    if constexpr (type == GGML_TYPE_Q6_K) {
+        gp100_mmvq_q6_K_body<R, GLU>(vW + e*nb2, vG + e*nb2, y + c*K, ys + c*(K/32), s16 + c*(K/16), dst + (int64_t) slot*nrows, nrows, nsb, stride_row);
+    } else {
+        gp100_mmvq_kq_body<type, R, GLU>(vW + e*nb2, vG + e*nb2, y + c*K, ys + c*(K/32), s16 + c*(K/16), dst + (int64_t) slot*nrows, nrows, nsb, stride_row);
+    }
+#else
+    GGML_UNUSED_VARS(vW, vG, y, ys, s16, dst, nrows, nsb, stride_row, nb2, act_per_slot, m);
+    NO_DEVICE_CODE;
+#endif // __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
+}
+
+// D[t][i] = sum over the local slots of token t of S[slot][i] times the weight of the slot
+static __global__ void gp100_moe_reduce(const float * __restrict__ S, const float * __restrict__ w, float * __restrict__ D, const int M, const gp100_moe_ids m) {
+    const int64_t t = blockIdx.y;
+    const int     i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= M) {
+        return;
+    }
+    float sum = 0.0f;
+    for (int s = t*m.neu; s < (t + 1)*m.neu; s++) {
+        if (m.local(s) >= 0) {
+            sum += S[(int64_t) s*M + i]*w[s];
+        }
+    }
+    D[t*M + i] = sum;
+}
+
+template <int R, bool GLU>
+static void gp100_moe_launch(const ggml_tensor * W, const ggml_tensor * G, const gp100_act & x, float * dst, const bool act_per_slot,
+                             const gp100_moe_ids & m, const int nslots, cudaStream_t stream) {
+    const int  nrows = W->ne[1];
+    const int  nsb   = W->ne[0] / QK_K;
+    const int  sr    = W->nb[1] / ggml_type_size(W->type);
+    const dim3 grid((nrows + 4*R - 1) / (4*R), nslots);
+    const char * w = (const char *) W->data;
+    const char * g = G ? (const char *) G->data : nullptr;
+    switch (W->type) {
+        case GGML_TYPE_Q4_K: gp100_moe_mm<GGML_TYPE_Q4_K, R, GLU><<<grid, 128, 0, stream>>>(w, g, x.y, x.ys, x.s16, dst, nrows, nsb, sr, W->nb[2], act_per_slot, m); break;
+        case GGML_TYPE_Q5_K: gp100_moe_mm<GGML_TYPE_Q5_K, R, GLU><<<grid, 128, 0, stream>>>(w, g, x.y, x.ys, x.s16, dst, nrows, nsb, sr, W->nb[2], act_per_slot, m); break;
+        case GGML_TYPE_Q6_K: gp100_moe_mm<GGML_TYPE_Q6_K, R, GLU><<<grid, 128, 0, stream>>>(w, g, x.y, x.ys, x.s16, dst, nrows, nsb, sr, W->nb[2], act_per_slot, m); break;
+        default: GGML_ABORT("unsupported type");
+    }
+    CUDA_CHECK(cudaGetLastError());
+}
+
+void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * down,
+                         const ggml_tensor * weights, ggml_tensor * dst) {
+    cudaStream_t stream = ctx.stream();
+    const ggml_tensor * ids = up->src[2];
+    const int neu    = ids->ne[0];
+    const int nslots = neu * ids->ne[1];
+    const int n_ff   = up->src[0]->ne[1];
+    const int n_embd = down->src[0]->ne[1];
+    const bool split = ggml_get_op_params_i32(up, GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT) != 0;
+    const gp100_moe_ids m = { (const int32_t *) ids->data, (int) (ids->nb[1] / sizeof(int32_t)), neu,
+        split ? ggml_get_op_params_i32(up, GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET) : 0, (int) up->src[0]->ne[2] };
+
+    ggml_cuda_pool_alloc<char> tmp(ctx.pool());
+    const gp100_act x = gp100_get_act(ctx, up->src[1], tmp);
+
+    // the elided nodes are in pool buffers: the graph allocator may give their memory to another tensor
+    const int64_t nh      = (int64_t) nslots * n_ff;
+    const size_t  off_ys  = GGML_PAD(nh * sizeof(half), 256);
+    const size_t  off_s16 = off_ys + GGML_PAD(nh / 32 * sizeof(float2), 256);
+    ggml_cuda_pool_alloc<float> h(ctx.pool(), nh);
+    ggml_cuda_pool_alloc<char>  hbuf(ctx.pool(), off_s16 + nh / 16 * sizeof(float));
+    ggml_cuda_pool_alloc<float> d(ctx.pool(), (int64_t) nslots * n_embd);
+    char * base = hbuf.get();
+    const gp100_act a = { (half *) base, (float2 *) (base + off_ys), (float *) (base + off_s16) };
+
+    gp100_moe_launch<1, true>(up->src[0], gate->src[0], x, h.get(), false, m, nslots, stream);
+
+    // the slots without a local expert are converted too, nothing reads them
+    gp100_prep_act<<<(nh / 32 + 3) / 4, 128, 0, stream>>>(h.get(), a.y, a.ys, a.s16, nh / 32, n_ff / 32, n_ff);
+
+    gp100_moe_launch<4, false>(down->src[0], nullptr, a, d.get(), true, m, nslots, stream);
+
+    const dim3 grid((n_embd + 255) / 256, ids->ne[1]);
+    gp100_moe_reduce<<<grid, 256, 0, stream>>>(d.get(), (const float *) weights->data, (float *) dst->data, n_embd, m);
+    CUDA_CHECK(cudaGetLastError());
 }

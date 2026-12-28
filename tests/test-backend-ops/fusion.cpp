@@ -4980,6 +4980,14 @@ void add_eval_cases_fusion(std::vector<std::unique_ptr<test_case>> & test_cases)
         test_cases.emplace_back(new test_moe_ffn(type_a, GGML_TYPE_Q6_K, 2048,  512, 32, 8, 512, 0, true));
     }
 
+    // a few tokens
+    for (int64_t n : { 1, 3, 8 }) {
+        test_cases.emplace_back(new test_moe_ffn(GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, 2048, 512, 32, 8, n));
+        test_cases.emplace_back(new test_moe_ffn(GGML_TYPE_Q4_K, GGML_TYPE_Q6_K, 2048, 512, 32, 8, n, 64));
+        test_cases.emplace_back(new test_moe_ffn(GGML_TYPE_Q5_K, GGML_TYPE_Q6_K, 1024, 768, 32, 8, n, 32));
+        test_cases.emplace_back(new test_moe_ffn(GGML_TYPE_Q6_K, GGML_TYPE_Q4_K,  256, 256, 16, 4, n));
+    }
+
     // one of 8 devices of a 256 expert model
     test_cases.emplace_back(new test_moe_ffn(GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, 2048, 512, 32, 8, 512, 64));
     test_cases.emplace_back(new test_moe_ffn(GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, 2048, 512, 32, 8, 512, 0, true));
@@ -5321,6 +5329,11 @@ void add_eval_cases_fusion(std::vector<std::unique_ptr<test_case>> & test_cases)
 #endif
 
 void add_perf_cases_fusion(std::vector<std::unique_ptr<test_case>> & test_cases) {
+    for (ggml_type type_a : { GGML_TYPE_Q4_K, GGML_TYPE_Q5_K }) {
+        test_cases.emplace_back(new test_moe_ffn(type_a, type_a == GGML_TYPE_Q4_K ? GGML_TYPE_Q6_K : type_a, 2048, 512, 64, 8, 1, 64));
+        test_cases.emplace_back(new test_moe_ffn(type_a, type_a == GGML_TYPE_Q4_K ? GGML_TYPE_Q6_K : type_a, 2048, 512, 64, 8, 3, 64));
+    }
+
 
     // RMS_NORM and fused variants at decode and prefill shapes
     for (int64_t n_tokens : {1, 512}) {

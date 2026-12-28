@@ -10,3 +10,7 @@ bool ggml_cuda_gp100_mmvq_supported(int cc, const ggml_tensor * src0, const ggml
 
 void ggml_cuda_gp100_mmvq(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst,
                           const ggml_cuda_mm_fusion_args_host * fusion);
+
+// up, gate, SWIGLU, down and the weighted sum of the routed experts of up to MMVQ_MAX_BATCH_SIZE tokens, see ggml_cuda_moe_nodp4a_ok
+void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * down,
+                         const ggml_tensor * weights, ggml_tensor * dst);
