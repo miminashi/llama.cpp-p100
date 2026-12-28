@@ -1962,6 +1962,10 @@ void add_eval_cases_attention(std::vector<std::unique_ptr<test_case>> & test_cas
     test_cases.emplace_back(new test_flash_attn_ext(576, 512, 1, {32, 1}, 65536, 1, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, true,   512));
     test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {12, 2},  4096, 1, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, false,  256));
 
+    // Qwen QSA on one of 4 GPUs: 4 Q heads share a K/V head.
+    for (int64_t nq : {1, 3, 67}) {
+        test_cases.emplace_back(new test_flash_attn_ext(256, 256, 1, {4, 1}, 16384, nq, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, false, 2051));
+    }
     // GCN sparse attention with independent masks for multiple query tokens.
     for (int64_t nq : {2, 4, 8, 9, 16}) {
         test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {12, 1}, 16384, nq, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, false, 2048));
@@ -2224,6 +2228,13 @@ void add_perf_cases_attention(std::vector<std::unique_ptr<test_case>> & test_cas
     test_cases.emplace_back(new test_flash_attn_ext(128, 128, 24, {1, 1}, 4608, 4608, false, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16));
     test_cases.emplace_back(new test_flash_attn_ext(128, 128, 24, {1, 1}, 1152, 1152, false, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F32, GGML_TYPE_F32));
     test_cases.emplace_back(new test_flash_attn_ext(256, 256, 8, {1, 1}, 1152, 1152, false, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F32, GGML_TYPE_F32));
+
+    // Qwen QSA on one of 4 GPUs: decode, MTP verification and prompt.
+    for (int64_t kv : {4096, 8192, 16384, 32768, 65536}) {
+        for (int64_t nq : {1, 3, 512}) {
+            test_cases.emplace_back(new test_flash_attn_ext(256, 256, 1, {4, 1}, kv, nq, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, false, 2051));
+        }
+    }
 
     // GCN sparse attention break-even for multiple query tokens.
     for (int64_t kv : {16384, 32768, 65536}) {

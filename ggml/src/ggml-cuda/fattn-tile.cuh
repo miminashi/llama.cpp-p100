@@ -440,9 +440,18 @@ static constexpr bool ggml_cuda_flash_attn_ext_tile_may_use_sparse(
            ggml_cuda_fattn_tile_get_config_amd_impl(type_K, type_V, DKQ, DV, ncols2) != 0 &&
            ggml_cuda_fattn_tile_get_config_amd_rdna_impl(type_K, type_V, DKQ, DV, ncols2) != 0;
 }
-
-bool ggml_cuda_flash_attn_ext_tile_shall_use_sparse(const int cc, const ggml_tensor * dst, const int DKQ, const int DV);
+#elif !defined(GGML_USE_MUSA)
+// NVIDIA GPUs without tensor cores, newer GPUs have a sparse mma kernel
+static constexpr bool ggml_cuda_flash_attn_ext_tile_may_use_sparse(
+        const ggml_type type_K, const ggml_type type_V, const int DKQ, const int DV, const int ncols2, const bool use_logit_softcap) {
+    return type_K == GGML_TYPE_F16 && type_V == GGML_TYPE_F16 && DKQ == DV && (DKQ == 128 || DKQ == 256) &&
+           (ncols2 == 2 || ncols2 == 4 || ncols2 == 8) && !use_logit_softcap;
+}
 #endif // GGML_USE_HIP
+
+#ifndef GGML_USE_MUSA
+bool ggml_cuda_flash_attn_ext_tile_shall_use_sparse(const int cc, const ggml_tensor * dst, const int DKQ, const int DV);
+#endif // GGML_USE_MUSA
 
 // Function that performs a single iteration in for the KQ matrix multiplication:
 template <int warp_size, int nwarps, int ncols1, int ncols2, int DKQ, int nbatch_fa, int nbatch_K,
@@ -811,12 +820,12 @@ static __global__ void flash_attn_tile(
 
     // Skip unused kernel variants for faster compilation:
 
-#if !defined(GCN) && !defined(CDNA) && !defined(RDNA2) && !defined(RDNA3) && !defined(RDNA4)
+#if !defined(GCN) && !defined(CDNA) && !defined(RDNA2) && !defined(RDNA3) && !defined(RDNA4) && !(defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 700)
     if constexpr (use_sparse) {
         NO_DEVICE_CODE;
         return;
     }
-#endif // !defined(GCN) && !defined(CDNA) && !defined(RDNA2) && !defined(RDNA3) && !defined(RDNA4)
+#endif // !defined(GCN) && !defined(CDNA) && !defined(RDNA2) && !defined(RDNA3) && !defined(RDNA4) && !(defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 700)
 
     static_assert(!use_sparse || (ncols1 == 1 && !bias_indexed && !use_kv_rows), "bad sparse configuration");
 
@@ -1195,7 +1204,7 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context & ctx, ggm
 
     constexpr size_t nbytes_shared = 0;
 
-#ifdef GGML_USE_HIP
+#ifndef GGML_USE_MUSA
     if constexpr (!bias_indexed && !use_kv_rows && ggml_cuda_flash_attn_ext_tile_may_use_sparse(type_K, type_V, DKQ, DV, ncols2, use_logit_softcap)) {
         if (ggml_cuda_flash_attn_ext_tile_shall_use_sparse(cc, dst, DKQ, DV)) {
             const int nwarps = ggml_cuda_fattn_tile_get_nthreads(type_K, type_V, DKQ, DV, ncols2, cc) / warp_size;
@@ -1206,7 +1215,9 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context & ctx, ggm
             return;
         }
     }
+#endif // GGML_USE_MUSA
 
+#ifdef GGML_USE_HIP
     // Limit indexed bias tile widths to avoid spilling registers on AMD.
     // TODO: select the tile width in one function.
     constexpr int max_cols = !bias_indexed ? 64 : DKQ == 64 ? 32 : use_kv_rows ? 16 : 8;
@@ -1302,7 +1313,13 @@ static void launch_fattn_tile_switch_ncols2(ggml_backend_cuda_context & ctx, ggm
     // On NVIDIA (Pascal and older) the GQA optimizations seem to be detrimental in some cases.
     // However, for DKQ == 576, DV == 512 only the kernel variant with GQA optimizations is implemented.
     const bool nvidia = GGML_CUDA_CC_IS_NVIDIA(ggml_cuda_info().devices[ggml_cuda_get_device()].cc);
-    const int gqa_limit = nvidia && gqa_ratio <= 4 && DV <= 256 ? 16 : INT_MAX;
+#if !defined(GGML_USE_HIP) && !defined(GGML_USE_MUSA)
+    // the sparse kernel groups the Q heads at any number of queries
+    const bool sparse = ggml_cuda_flash_attn_ext_tile_shall_use_sparse(ggml_cuda_info().devices[ggml_cuda_get_device()].cc, dst, DKQ, DV);
+#else
+    const bool sparse = false;
+#endif // !defined(GGML_USE_HIP) && !defined(GGML_USE_MUSA)
+    const int gqa_limit = nvidia && gqa_ratio <= 4 && DV <= 256 && !sparse ? 16 : INT_MAX;
     // a mask with a head dimension is not shared by the Q heads of a K/V head
     const bool use_gqa_opt = mask && mask->ne[2] == 1 && max_bias == 0.0f && Q->ne[1] <= gqa_limit && K->ne[1] % FATTN_KQ_STRIDE == 0;
 

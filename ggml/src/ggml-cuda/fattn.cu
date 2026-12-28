@@ -355,7 +355,7 @@ void ggml_cuda_flash_attn_ext_compact_mask(
 #endif // !defined(GGML_USE_MUSA)
 }
 
-#ifdef GGML_USE_HIP
+#ifndef GGML_USE_MUSA
 bool ggml_cuda_flash_attn_ext_tile_shall_use_sparse(const int cc, const ggml_tensor * dst, const int DKQ, const int DV) {
     const ggml_tensor * Q    = dst->src[0];
     const ggml_tensor * K    = dst->src[1];
@@ -375,6 +375,16 @@ bool ggml_cuda_flash_attn_ext_tile_shall_use_sparse(const int cc, const ggml_ten
         return false;
     }
 
+#ifndef GGML_USE_HIP
+    // the dense tile kernel reads all rows for 16 or 32 columns at once, the sparse one n_kv_max rows for each query
+    const int gqa_ratio = Q->ne[2] / K->ne[2];
+    if (cc >= GGML_CUDA_CC_VOLTA || DKQ != DV || (DKQ != 128 && DKQ != 256) || gqa_ratio % 2 != 0 ||
+            K->type != GGML_TYPE_F16 || dst->src[2]->type != GGML_TYPE_F16 || n_kv % FATTN_KQ_STRIDE != 0) {
+        return false;
+    }
+    static const int factor = getenv("GGML_CUDA_FA_SPARSE_FACTOR") != nullptr ? atoi(getenv("GGML_CUDA_FA_SPARSE_FACTOR")) : 2;
+    return factor > 0 && factor*int64_t(n_kv_max) <= n_kv;
+#else
     // CDNA and RDNA: the cost of the sparse kernel grows with the number of gathered rows nq*n_kv_max,
     // the break even depends on the fraction of selected positions n_kv_max/n_kv. Tuned on gfx908, gfx1100 and gfx1201.
     const int64_t n_gather = Q->ne[1]*int64_t(n_kv_max);
@@ -445,8 +455,9 @@ bool ggml_cuda_flash_attn_ext_tile_shall_use_sparse(const int cc, const ggml_ten
     }
 
     return false;
-}
 #endif // GGML_USE_HIP
+}
+#endif // GGML_USE_MUSA
 
 bool ggml_cuda_flash_attn_ext_mma_f16_shall_use_sparse(const int cc, const ggml_tensor * dst, const int ncols1, const int ncols2) {
 #ifdef GGML_USE_MUSA
