@@ -1,0 +1,90 @@
+environment: line 1: 1737459 Aborted                 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$g timeout 900 step14/build/bin/test-backend-ops test -b CUDA0 -o $op > $O/$op.log 2>&1 < /dev/null
+DIFF MUL_MAT_ID base=1761/1761 tests passed/0 step14=1831/1831 tests passed/0
+ops 129 nonzero: ADD_REL_POS=1 CUSTOM=1 FLASH_ATTN_BACK=1 GET_REL_POS=1 GLU=1 IM2COL_BACK=1 MAP_CUSTOM1=1 MAP_CUSTOM2=1 MAP_CUSTOM3=1 MUL_MAT=134 PERMUTE=1 POOL_2D_BACK=1 RESHAPE=1 SIGMOID_BACK=1 TRANSPOSE=1 UNARY=1 VIEW=1 WIN_PART=1 WIN_UNPART=1  FAIL lines 2
+ops 279 s
+baseT4-pp-1                pp512@0        ub512    1031.12 +- 3.64
+   clock avg 1324 min 1316
+   maxT 49C mem 7175MiB
+baseT2-tg-1                tg128@0        ub512      54.77 +- 0.08
+   clock avg 1319 min 1189
+   maxT 40C mem 12185MiB
+new-1                      pp512@0        ub512    1537.95 +- 44.17
+new-1                      tg128@0        ub512      66.52 +- 1.24
+   clock avg 1328 min 1328
+   maxT 49C mem 12307MiB
+baseT4-pp32k-1             pp512@32768    ub512     624.90 +- 3.24
+   clock avg 1327 min 1189
+   maxT 58C mem 7515MiB
+baseT2-tg32k-1             tg128@32768    ub512      49.35 +- 0.62
+   clock avg 1328 min 1328
+   maxT 58C mem 13183MiB
+new-32k-1                  pp512@32768    ub512     965.92 +- 11.24
+new-32k-1                  tg128@32768    ub512      57.82 +- 0.62
+   clock avg 1328 min 1328
+   maxT 61C mem 12823MiB
+baseT2-1                   code     65.83 t/s  accept 440/648=0.679  | 'The user wants a Python module implementing an LRU cache, a '
+baseT2-1                   prose    54.97 t/s  accept 374/780=0.479  | 'The user asks for a detailed explanation of the Roman road n'
+new-1                      code     76.00 t/s  accept 434/662=0.656  | 'The user wants a Python module implementing an LRU cache, a '
+new-1                      prose    65.98 t/s  accept 374/780=0.479  | 'The user wants a detailed explanation of the Roman road netw'
+round 1 641 s
+baseT4-pp-2                pp512@0        ub512    1030.52 +- 3.79
+   clock avg 1328 min 1328
+   maxT 56C mem 7175MiB
+baseT2-tg-2                tg128@0        ub512      54.92 +- 0.32
+   clock avg 1328 min 1328
+   maxT 53C mem 12185MiB
+new-2                      pp512@0        ub512    1515.00 +- 74.00
+new-2                      tg128@0        ub512      66.76 +- 1.77
+   clock avg 1328 min 1328
+   maxT 56C mem 12307MiB
+baseT4-pp32k-2             pp512@32768    ub512     624.71 +- 3.15
+   clock avg 1328 min 1328
+   maxT 63C mem 7515MiB
+baseT2-tg32k-2             tg128@32768    ub512      49.32 +- 0.64
+   clock avg 1328 min 1328
+   maxT 64C mem 13183MiB
+new-32k-2                  pp512@32768    ub512     965.86 +- 10.39
+new-32k-2                  tg128@32768    ub512      57.89 +- 0.71
+   clock avg 1328 min 1328
+   maxT 64C mem 12823MiB
+baseT2-2                   code     65.82 t/s  accept 440/648=0.679  | 'The user wants a Python module implementing an LRU cache, a '
+baseT2-2                   prose    54.90 t/s  accept 374/780=0.479  | 'The user asks for a detailed explanation of the Roman road n'
+new-2                      code     75.26 t/s  accept 434/662=0.656  | 'The user wants a Python module implementing an LRU cache, a '
+new-2                      prose    65.26 t/s  accept 374/780=0.479  | 'The user wants a detailed explanation of the Roman road netw'
+round 2 1001 s
+baseT4-pp-3                pp512@0        ub512    1031.79 +- 2.91
+   clock avg 1300 min 1189
+   maxT 59C mem 7175MiB
+baseT2-tg-3                tg128@0        ub512      54.19 +- 0.09
+   clock avg 1328 min 1328
+   maxT 56C mem 12185MiB
+new-3                      pp512@0        ub512    1531.58 +- 48.19
+new-3                      tg128@0        ub512      66.83 +- 1.77
+   clock avg 1328 min 1328
+   maxT 58C mem 12307MiB
+baseT4-pp32k-3             pp512@32768    ub512     624.14 +- 3.90
+   clock avg 1328 min 1328
+   maxT 65C mem 7515MiB
+baseT2-tg32k-3             tg128@32768    ub512      49.18 +- 0.65
+   clock avg 1328 min 1328
+   maxT 65C mem 13183MiB
+new-32k-3                  pp512@32768    ub512     963.41 +- 8.14
+new-32k-3                  tg128@32768    ub512      57.74 +- 0.60
+   clock avg 1328 min 1328
+   maxT 66C mem 12823MiB
+baseT2-3                   code     65.53 t/s  accept 440/648=0.679  | 'The user wants a Python module implementing an LRU cache, a '
+baseT2-3                   prose    54.71 t/s  accept 374/780=0.479  | 'The user asks for a detailed explanation of the Roman road n'
+new-3                      code     75.61 t/s  accept 434/662=0.656  | 'The user wants a Python module implementing an LRU cache, a '
+new-3                      prose    65.30 t/s  accept 374/780=0.479  | 'The user wants a detailed explanation of the Roman road netw'
+round 3 1361 s
+fin-baseT2 rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean PPL(Q)/PPL(base) : 1.004727 ± 0.003551 Mean KLD: 0.021995 ± 0.000714 Same top p: 93.255 ± 0.351 % 
+fin-baseT4 rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean PPL(Q)/PPL(base) : 1.001051 ± 0.003538 Mean KLD: 0.021500 ± 0.000785 Same top p: 93.686 ± 0.341 % 
+fin-new-ub512 rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean PPL(Q)/PPL(base) : 1.004006 ± 0.003697 Mean KLD: 0.021484 ± 0.000710 Same top p: 93.824 ± 0.337 % 
+fin-new-ub3 rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean PPL(Q)/PPL(base) : 1.001265 ± 0.003557 Mean KLD: 0.020784 ± 0.000819 Same top p: 93.725 ± 0.340 % 
+fin-new-ub1 rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean PPL(Q)/PPL(base) : 1.002345 ± 0.003550 Mean KLD: 0.020262 ± 0.000701 Same top p: 93.961 ± 0.334 % 
+fin-baseT2 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p|Mean PPL(Q)/PPL(base) : 1.004727 ± 0.003551|Mean KLD: 0.021995 ± 0.000714|99.0% KLD: 0.235822|Same top p: 93.255 ± 0.351 %|
+fin-baseT4 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p|Mean PPL(Q)/PPL(base) : 1.001051 ± 0.003538|Mean KLD: 0.021500 ± 0.000785|99.0% KLD: 0.195786|Same top p: 93.686 ± 0.341 %|
+fin-new-ub512 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p|Mean PPL(Q)/PPL(base) : 1.004006 ± 0.003697|Mean KLD: 0.021484 ± 0.000710|99.0% KLD: 0.209172|Same top p: 93.824 ± 0.337 %|
+fin-new-ub3 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p|Mean PPL(Q)/PPL(base) : 1.001265 ± 0.003557|Mean KLD: 0.020784 ± 0.000819|99.0% KLD: 0.187290|Same top p: 93.725 ± 0.340 %|
+fin-new-ub1 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p|Mean PPL(Q)/PPL(base) : 1.002345 ± 0.003550|Mean KLD: 0.020262 ± 0.000701|99.0% KLD: 0.202172|Same top p: 93.961 ± 0.334 %|
+FINALDONE 1714 s
