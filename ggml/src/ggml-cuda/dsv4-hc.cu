@@ -204,6 +204,40 @@ static __global__ void dsv4_hc_post(
     dst[i0*sd0 + idst*sd1 + it*sd2] = ggml_cuda_cast<T>(sum);
 }
 
+// contiguous F32 without comb: a thread takes 4 elements of all streams, so x is read once
+template <bool gated>
+static __global__ void dsv4_hc_post_cont(
+        const float4 * __restrict__ x, const float4 * residual, const float * __restrict__ post, float4 * dst,
+        const int n4, const int stride_post, const float gate_scale_in, const float gate_scale_out) {
+    ggml_cuda_pdl_lc();
+    const int i  = blockIdx.x * blockDim.x + threadIdx.x;
+    const int it = blockIdx.y;
+
+    if (i >= n4) {
+        return;
+    }
+
+    ggml_cuda_pdl_sync();
+
+    const float4 xv = x[(int64_t) it*n4 + i];
+    residual += (int64_t) it*DSV4_HC*n4 + i;
+    dst      += (int64_t) it*DSV4_HC*n4 + i;
+    post     += (int64_t) it*stride_post;
+
+    float4 r[DSV4_HC];
+    float  p[DSV4_HC];
+#pragma unroll
+    for (int ih = 0; ih < DSV4_HC; ++ih) {
+        r[ih] = residual[ih*n4];
+        p[ih] = post[ih];
+    }
+#pragma unroll
+    for (int ih = 0; ih < DSV4_HC; ++ih) {
+        const float w = gated ? gate_scale_out * (1.0f / (1.0f + expf(-(gate_scale_in * p[ih])))) : p[ih];
+        dst[ih*n4] = make_float4(xv.x*w + r[ih].x, xv.y*w + r[ih].y, xv.z*w + r[ih].z, xv.w*w + r[ih].w);
+    }
+}
+
 // fused dst = scale_out*sigmoid(x*scale_in + base) + bias_out
 static __global__ void dsv4_hc_weights_f32(
         const float * x,
@@ -385,6 +419,20 @@ static void dsv4_hc_post_cuda(ggml_backend_cuda_context & ctx, ggml_tensor * dst
     const int64_t n_embd   = x->ne[0];
     const int64_t n_tokens = x->ne[1];
     const int64_t hc       = residual->ne[1];
+
+    if constexpr (std::is_same_v<T, float>) {
+        const auto aligned = [](const ggml_tensor * t) { return ggml_is_contiguous(t) && (uintptr_t) t->data % sizeof(float4) == 0; };
+        if (comb == nullptr && hc == DSV4_HC && n_embd % 4 == 0 && n_tokens <= 65535 && nbp0 == sizeof(float) &&
+                aligned(x) && aligned(residual) && aligned(dst)) {
+            const dim3 grid((n_embd/4 + 255) / 256, n_tokens, 1);
+            const ggml_cuda_kernel_launch_params params = ggml_cuda_kernel_launch_params(grid, dim3(256, 1, 1), 0, ctx.stream());
+            auto kernel = gated ? dsv4_hc_post_cont<true> : dsv4_hc_post_cont<false>;
+            ggml_cuda_kernel_launch(kernel, params,
+                    (const float4 *) x->data, (const float4 *) residual->data, (const float *) post->data, (float4 *) dst->data,
+                    (int) (n_embd/4), (int) (nbp1/sizeof(float)), gate_in, gate_out);
+            return;
+        }
+    }
 
     const int block_size = 256;
     GGML_ASSERT(n_tokens <= 65535); // grid size
