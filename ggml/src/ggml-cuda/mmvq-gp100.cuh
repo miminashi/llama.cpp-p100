@@ -13,4 +13,4 @@ void ggml_cuda_gp100_mmvq(ggml_backend_cuda_context & ctx, const ggml_tensor * s
 
 // up, gate, SWIGLU, down and the weighted sum of the routed experts of up to MMVQ_MAX_BATCH_SIZE tokens, see ggml_cuda_moe_nodp4a_ok
 void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * down,
-                         const ggml_tensor * weights, ggml_tensor * dst);
+                         const ggml_tensor * weights, ggml_tensor * dst, bool replica);

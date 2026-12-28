@@ -73,6 +73,96 @@ static __global__ void plan(const int32_t * __restrict__ ids, const int64_t s0, 
     }
 }
 
+// time of the c columns of one expert in units of a column of a full tile
+static __device__ __forceinline__ int cols_cost(const int c) {
+    const int r = c % NC;
+    return c - r + (r > 8 ? NC : r > 4 ? 9 : r > 0 ? 5 : 0);
+}
+
+// The same with the experts of the next device in a replica: device d can take experts of the ranges d and d + 1.
+// All the devices see the same ids and find the same balance. The local experts [n_exp, 2*n_exp) are in the replica.
+static __global__ void plan_replica(const int32_t * __restrict__ ids, const int64_t s0, const int64_t s1, const int ne0, const int ne1,
+                                    const int dev, const int n_dev, const int n_exp, int32_t * __restrict__ perm, int32_t * __restrict__ inv, tile * __restrict__ tiles) {
+    extern __shared__ int sh[];
+    const int N = n_dev*n_exp;
+    int * count = sh;
+    int * pos   = sh + N;
+
+    const int tid = threadIdx.x;
+    const int n = ne0*ne1;
+    for (int e = tid; e < N; e += blockDim.x) {
+        count[e] = 0;
+        pos[e]   = -1;
+    }
+    __syncthreads();
+    for (int s = tid; s < n; s += blockDim.x) {
+        const int gid = ids[(s / ne0)*s1 + (s % ne0)*s0];
+        if (gid >= 0 && gid < N) {
+            atomicAdd(&count[gid], 1);
+        }
+    }
+    __syncthreads();
+    if (tid == 0) {
+        // range r gives the load x_r to device r - 1: x_(r+1) = x_r + mean - load_r, the smallest x is 0
+        int total = 0;
+        for (int e = 0; e < N; e++) {
+            total += cols_cost(count[e]);
+        }
+        int x = 0, xmin = 0, xd = 0, xn = 0;
+        for (int r = 0; r < n_dev; r++) {
+            if (r == dev) {
+                xd = x;
+            }
+            if (r == (dev + 1) % n_dev) {
+                xn = x;
+            }
+            xmin = min(xmin, x);
+            int load = 0;
+            for (int e = r*n_exp; e < (r + 1)*n_exp; e++) {
+                load += cols_cost(count[e]);
+            }
+            x += total/n_dev - load;
+        }
+
+        int col = 0;
+        int nt  = 0;
+        for (int k = 0; k < 2; k++) {
+            const int r = (dev + k) % n_dev;
+            const int give = (k == 0 ? xd : xn) - xmin;
+            int given = 0;
+            for (int i = n_exp - 1; i >= 0; i--) {
+                const int e = r*n_exp + i;
+                const int c = count[e];
+                if (c == 0) {
+                    continue;
+                }
+                const int  w     = cols_cost(c);
+                const bool moved = 2*given + w <= 2*give;
+                given += moved ? w : 0;
+                if (moved != (k == 1)) {
+                    continue;
+                }
+                pos[e] = col;
+                for (int j = 0; j < c; j += NC) {
+                    tiles[1 + nt++] = { k*n_exp + i, col + j, min(NC, c - j), 0 };
+                }
+                col += c;
+            }
+        }
+        tiles[0] = { 0, col, nt, 0 };
+    }
+    __syncthreads();
+    for (int s = tid; s < n; s += blockDim.x) {
+        const int gid = ids[(s / ne0)*s1 + (s % ne0)*s0];
+        int p = -1;
+        if (gid >= 0 && gid < N && pos[gid] >= 0) {
+            p = atomicAdd(&pos[gid], 1);
+            perm[p] = s;
+        }
+        inv[s] = p;
+    }
+}
+
 // Q4_K / Q5_K scale and min of sub-block s (0..7) from the three 32-bit words of scales[12]
 static __device__ __forceinline__ void k4_scale_min(int s, uint32_t u0, uint32_t u1, uint32_t u2, float & sc, float & m) {
     const int c = s >> 1;
@@ -115,6 +205,8 @@ struct q6_K {
 
 struct args {
     const uint8_t * W;        // experts
+    const uint8_t * Wr;       // experts [n_exp, 2*n_exp) or nullptr
+    int             n_exp;
     int64_t         nbw1;
     int64_t         nbw2;
     const char    * X;        // columns, sorted if perm == nullptr
@@ -142,7 +234,7 @@ static __device__ __forceinline__ void run(const args & a, const tile & tl, cons
     const uint8_t * Wr[NR];
 #pragma unroll
     for (int r = 0; r < NR; r++) {
-        Wr[r] = a.W + tl.expert*a.nbw2 + (int64_t) min(m0 + tid*NR + r, a.M - 1)*a.nbw1;
+        Wr[r] = (tl.expert < a.n_exp ? a.W + tl.expert*a.nbw2 : a.Wr + (tl.expert - a.n_exp)*a.nbw2) + (int64_t) min(m0 + tid*NR + r, a.M - 1)*a.nbw1;
     }
 
     const float * Xc[XT];
@@ -395,27 +487,36 @@ struct plan_bufs {
     ggml_cuda_pool_alloc<tile>    tiles;
     int                           max_tiles;
 
-    plan_bufs(ggml_backend_cuda_context & ctx, const ggml_tensor * mm) {
+    plan_bufs(ggml_backend_cuda_context & ctx, const ggml_tensor * mm, const bool replica = false) {
         const ggml_tensor * ids = mm->src[2];
         const int n_exp = mm->src[0]->ne[2];
         const int n     = ids->ne[0]*ids->ne[1];
-        max_tiles = n/NC + n_exp;
+        max_tiles = n/NC + (replica ? 2 : 1)*n_exp;
         perm.alloc(ctx.pool(), n);
         inv.alloc(ctx.pool(), n);
         tiles.alloc(ctx.pool(), 1 + max_tiles);
         const int offset = ggml_get_op_params_i32(mm, GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT) != 0 ?
             ggml_get_op_params_i32(mm, GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET) : 0;
+        if (replica) {
+            const int n_dev = ggml_get_op_params_i32(mm, GGML_MUL_MAT_ID_PARAM_EXPERT_NDEV);
+            plan_replica<<<1, 256, 2*n_dev*n_exp*sizeof(int), ctx.stream()>>>((const int32_t *) ids->data, ids->nb[0]/sizeof(int32_t),
+                ids->nb[1]/sizeof(int32_t), ids->ne[0], ids->ne[1], offset/n_exp, n_dev, n_exp, perm.get(), inv.get(), tiles.get());
+            CUDA_CHECK(cudaGetLastError());
+            return;
+        }
         plan<<<1, 256, 2*n_exp*sizeof(int), ctx.stream()>>>((const int32_t *) ids->data, ids->nb[0]/sizeof(int32_t),
             ids->nb[1]/sizeof(int32_t), ids->ne[0], ids->ne[1], offset, n_exp, perm.get(), inv.get(), tiles.get());
         CUDA_CHECK(cudaGetLastError());
     }
 };
 
-static args make_args(const ggml_tensor * mm, const plan_bufs & p) {
+static args make_args(const ggml_tensor * mm, const plan_bufs & p, const bool replica = false) {
     const ggml_tensor * src0 = mm->src[0];
     const ggml_tensor * src1 = mm->src[1];
     args a = {};
     a.W    = (const uint8_t *) src0->data;
+    a.Wr   = replica ? (const uint8_t *) mm->src[GGML_MUL_MAT_ID_SRC_EXPERT_REPLICA]->data : nullptr;
+    a.n_exp = src0->ne[2];
     a.nbw1 = src0->nb[1];
     a.nbw2 = src0->nb[2];
     a.X    = (const char *) src1->data;
@@ -492,27 +593,41 @@ bool ggml_cuda_moe_nodp4a_ok(const ggml_tensor * up, const ggml_tensor * gate, c
         !overlap(dst, weights) && !overlap(down, weights) && !overlap(down, up->src[2]);
 }
 
+// the same result on all the devices: it depends on shapes only, the meta backend makes the replicas on all the devices or on none
+static bool ggml_cuda_moe_has_replicas(const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * down) {
+    for (const ggml_tensor * mm : { up, gate, down }) {
+        const ggml_tensor * rep = mm->src[GGML_MUL_MAT_ID_SRC_EXPERT_REPLICA];
+        if (rep == nullptr) {
+            return false;
+        }
+        GGML_ASSERT(ggml_are_same_shape(rep, mm->src[0]) && ggml_are_same_stride(rep, mm->src[0]) && (uintptr_t) rep->data % 16 == 0);
+    }
+    const int n_dev = ggml_get_op_params_i32(up, GGML_MUL_MAT_ID_PARAM_EXPERT_NDEV);
+    return n_dev <= GGML_CUDA_MAX_DEVICES && n_dev*up->src[0]->ne[2] <= 2048;
+}
+
 void ggml_cuda_moe_nodp4a(ggml_backend_cuda_context & ctx, const ggml_tensor * up, const ggml_tensor * gate,
                           const ggml_tensor * down, const ggml_tensor * weights, ggml_tensor * dst) {
     using namespace mmid_nodp4a;
     if (up->ne[2] <= MMVQ_MAX_BATCH_SIZE) {
-        ggml_cuda_gp100_moe(ctx, up, gate, down, weights, dst);
+        ggml_cuda_gp100_moe(ctx, up, gate, down, weights, dst, ggml_cuda_moe_has_replicas(up, gate, down));
         return;
     }
     cudaStream_t stream = ctx.stream();
-    plan_bufs p(ctx, up);
+    const bool replica = ggml_cuda_moe_has_replicas(up, gate, down);
+    plan_bufs p(ctx, up, replica);
 
     // the sorted rows of the elided nodes are in pool buffers: the graph allocator may give the memory of an input to an elided node
     ggml_cuda_pool_alloc<float> buf_g(ctx.pool(), ggml_nelements(gate));
     ggml_cuda_pool_alloc<float> buf_h(ctx.pool(), ggml_nelements(up));
     ggml_cuda_pool_alloc<float> buf_d(ctx.pool());
 
-    args a = make_args(gate, p);
+    args a = make_args(gate, p, replica);
     a.D    = (char *) buf_g.get();
     a.nbd1 = 0;
     launch(type_id(gate->src[0]), a, p.tiles.get(), p.max_tiles, stream);
 
-    a      = make_args(up, p);
+    a      = make_args(up, p, replica);
     a.D    = (char *) buf_h.get();
     a.nbd1 = 0;
     a.G    = buf_g.get();
@@ -523,7 +638,7 @@ void ggml_cuda_moe_nodp4a(ggml_backend_cuda_context & ctx, const ggml_tensor * u
                         (const char *) down->data < (const char *) dst->data + ggml_nbytes(dst);
     float * sorted = shared ? buf_d.alloc(ggml_nelements(down)) : (float *) down->data;
 
-    a      = make_args(down, p);
+    a      = make_args(down, p, replica);
     a.X    = (const char *) buf_h.get();
     a.nbx1 = up->src[0]->ne[1]*sizeof(float);
     a.perm = nullptr;

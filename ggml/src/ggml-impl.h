@@ -207,6 +207,11 @@ static float ggml_get_op_params_f32(const struct ggml_tensor * tensor, uint32_t 
 //   3 - src1 precision
 //  14 - nonzero if the ids are global and src0 holds only the experts [offset, offset + src0->ne[2]) (set by the meta backend)
 //  15 - expert offset
+//  13 - number of devices if src[5] is set
+//  src[5] - copy of the experts of the next device (the first follows the last). A backend that uses it must
+//           decide from the ids which device computes a slot, with the same result on all the devices
+#define GGML_MUL_MAT_ID_PARAM_EXPERT_NDEV   13
+#define GGML_MUL_MAT_ID_SRC_EXPERT_REPLICA  5
 #define GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT  14
 #define GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET 15
 static void ggml_set_op_params_i32(struct ggml_tensor * tensor, uint32_t i, int32_t value) {

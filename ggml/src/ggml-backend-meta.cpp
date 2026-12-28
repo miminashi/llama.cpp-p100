@@ -438,6 +438,12 @@ struct ggml_backend_meta_buffer_context {
     static constexpr size_t nbtc = GGML_TENSOR_SIZE - sizeof(ggml_tensor::padding);
     std::map<std::pair<const ggml_tensor *, bool>, std::pair<ggml_backend_meta_split_state, char[nbtc]>> split_state_cache;
 
+    // copies of the experts of the next device, see GGML_MUL_MAT_ID_SRC_EXPERT_REPLICA
+    // an empty vector means that the copies of this tensor are not possible
+    std::map<const ggml_tensor *, std::vector<ggml_tensor *>> expert_replicas;
+    std::vector<ggml_context_ptr>        expert_replica_ctxs;
+    std::vector<ggml_backend_buffer_ptr> expert_replica_bufs;
+
     int debug;
 
     ggml_backend_meta_buffer_context(
@@ -1332,6 +1338,65 @@ static bool ggml_backend_meta_is_host_view(const struct ggml_tensor * tensor) {
     return ggml_is_view(tensor) && ggml_backend_buffer_is_host(tensor->view_src->buffer);
 }
 
+// device simple tensors with the experts of the next device, made at the first use because the weights are loaded by then
+static const std::vector<ggml_tensor *> & ggml_backend_meta_get_expert_replicas(const struct ggml_tensor * exps) {
+    static const std::vector<ggml_tensor *> none;
+    static const bool enabled = getenv("LLAMA_SPLIT_EXPERTS") != nullptr && atoi(getenv("LLAMA_SPLIT_EXPERTS")) == 2;
+    if (!enabled || exps->op != GGML_OP_NONE || exps->view_src != nullptr) {
+        return none;
+    }
+    ggml_backend_meta_buffer_context * buf_ctx = (ggml_backend_meta_buffer_context *) exps->buffer->context;
+    const auto it = buf_ctx->expert_replicas.find(exps);
+    if (it != buf_ctx->expert_replicas.end()) {
+        return it->second;
+    }
+
+    const size_t n = buf_ctx->bufs.size();
+    std::vector<const ggml_tensor *> src(n);
+    for (size_t j = 0; j < n; j++) {
+        src[j] = ggml_backend_meta_buffer_simple_tensor(exps, j);
+        if (src[j]->buffer == nullptr || src[j]->data == nullptr || ggml_backend_buffer_get_size(src[j]->buffer) < ggml_nbytes(src[j])) {
+            return none; // measure pass without memory
+        }
+    }
+    std::vector<ggml_tensor *> & res = buf_ctx->expert_replicas[exps];
+    if (n < 2) {
+        return res;
+    }
+    for (size_t j = 0; j < n; j++) {
+        if (!ggml_are_same_shape(src[j], src[0]) || !ggml_is_contiguous(src[j])) {
+            return res;
+        }
+    }
+
+    ggml_context_ptr ctx(ggml_init({ n*ggml_tensor_overhead(), nullptr, /*.no_alloc =*/ true }));
+    std::vector<ggml_backend_buffer_ptr> bufs;
+    std::vector<ggml_tensor *> copies;
+    std::vector<uint8_t> data(ggml_nbytes(src[0]));
+    for (size_t j = 0; j < n; j++) {
+        ggml_tensor * t = ggml_dup_tensor(ctx.get(), src[j]);
+        ggml_format_name(t, "%s (replica)", exps->name);
+        ggml_backend_buffer_type_t buft = ggml_backend_buffer_get_type(src[j]->buffer);
+        ggml_backend_buffer_ptr buf(ggml_backend_buft_alloc_buffer(buft, ggml_backend_buft_get_alloc_size(buft, t)));
+        if (!buf) {
+            GGML_LOG_WARN("%s: no memory for the replicas of %s\n", __func__, exps->name);
+            return res;
+        }
+        ggml_backend_buffer_set_usage(buf.get(), GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+        ggml_backend_tensor_alloc(buf.get(), t, ggml_backend_buffer_get_base(buf.get()));
+        ggml_backend_tensor_get(src[(j + 1) % n], data.data(), 0, data.size());
+        ggml_backend_tensor_set(t, data.data(), 0, data.size());
+        bufs.push_back(std::move(buf));
+        copies.push_back(t);
+    }
+    for (auto & buf : bufs) {
+        buf_ctx->expert_replica_bufs.push_back(std::move(buf));
+    }
+    buf_ctx->expert_replica_ctxs.push_back(std::move(ctx));
+    res = std::move(copies);
+    return res;
+}
+
 static bool ggml_backend_meta_is_expert_split_mmid(const struct ggml_tensor * tensor) {
     return tensor->op == GGML_OP_MUL_MAT_ID && tensor->src[0]->buffer != nullptr && ggml_backend_buffer_is_meta(tensor->src[0]->buffer) &&
         ggml_backend_meta_get_split_state(tensor->src[0], /*assume_sync =*/ true).axis == GGML_BACKEND_SPLIT_AXIS_2;
@@ -1496,6 +1561,11 @@ static enum ggml_status ggml_backend_meta_buffer_init_tensor_impl(ggml_backend_m
             ggml_set_op_params_i32(simple_tensors[j], GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT,  1);
             ggml_set_op_params_i32(simple_tensors[j], GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET, offset);
             offset += ss0.ne[j];
+        }
+        const std::vector<ggml_tensor *> & replicas = ggml_backend_meta_get_expert_replicas(tensor->src[0]);
+        for (size_t j = 0; j < replicas.size(); j++) {
+            ggml_set_op_params_i32(simple_tensors[j], GGML_MUL_MAT_ID_PARAM_EXPERT_NDEV, replicas.size());
+            simple_tensors[j]->src[GGML_MUL_MAT_ID_SRC_EXPERT_REPLICA] = replicas[j];
         }
     }
 

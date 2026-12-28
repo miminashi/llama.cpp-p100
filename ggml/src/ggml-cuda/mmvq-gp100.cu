@@ -1892,26 +1892,80 @@ struct gp100_moe_ids {
     int             neu;    // used experts per token
     int             offset; // first local expert
     int             n_exp;  // local experts
+    const int32_t * map;    // slot -> local expert or -1 if there are replicas, the experts [n_exp, 2*n_exp) are in the replica
 
     // the local index of the expert of a slot, or -1
     __device__ __forceinline__ int local(const int slot) const {
+        if (map != nullptr) {
+            return map[slot];
+        }
         const int gid = ids[(slot / neu) * stride + slot % neu];
         const int e   = gid - offset;
         return gid >= 0 && e >= 0 && e < n_exp ? e : -1;
     }
 };
 
+// One thread. Device d can take slots with experts of the ranges d and d + 1, all the devices find the same balance.
+static __global__ void gp100_moe_assign(const gp100_moe_ids m, const int nslots, const int n_dev, int32_t * __restrict__ map) {
+    const int dev = m.offset / m.n_exp;
+    int load[GGML_CUDA_MAX_DEVICES];
+    for (int r = 0; r < n_dev; r++) {
+        load[r] = 0;
+    }
+    int total = 0;
+    for (int s = 0; s < nslots; s++) {
+        const int gid = m.ids[(s / m.neu) * m.stride + s % m.neu];
+        if (gid >= 0 && gid < n_dev*m.n_exp) {
+            load[gid / m.n_exp]++;
+            total++;
+        }
+    }
+    // range r gives x_r slots to device r - 1: x_(r+1) = x_r + total/n_dev - load_r, the smallest x is 0. In units of 1/n_dev slot
+    int x = 0, xmin = 0, give[2] = { 0, 0 };
+    for (int r = 0; r < n_dev; r++) {
+        if (r == dev) {
+            give[0] = x;
+        }
+        if (r == (dev + 1) % n_dev) {
+            give[1] = x;
+        }
+        xmin = min(xmin, x);
+        x += total - n_dev*load[r];
+    }
+    int given[2] = { 0, 0 };
+    for (int s = 0; s < nslots; s++) {
+        const int gid = m.ids[(s / m.neu) * m.stride + s % m.neu];
+        int e = -1;
+        if (gid >= 0 && gid < n_dev*m.n_exp) {
+            const int k = (gid / m.n_exp - dev + n_dev) % n_dev;
+            if (k < 2) {
+                const bool moved = (2*given[k] + 1)*n_dev <= 2*(give[k] - xmin);
+                given[k] += moved;
+                if (moved == (k == 1)) {
+                    e = k*m.n_exp + gid % m.n_exp;
+                }
+            }
+        }
+        map[s] = e;
+    }
+}
+
 // act_per_slot: the activations are one column per slot, not per token
 template <ggml_type type, int R, bool GLU>
 static __global__ void __launch_bounds__(128) gp100_moe_mm(
-        const char * __restrict__ vW, const char * __restrict__ vG, const half * __restrict__ y, const float2 * __restrict__ ys, const float * __restrict__ s16,
+        const char * __restrict__ vW0, const char * __restrict__ vG0, const char * __restrict__ vW1, const char * __restrict__ vG1,
+        const half * __restrict__ y, const float2 * __restrict__ ys, const float * __restrict__ s16,
         float * __restrict__ dst, const int nrows, const int nsb, const int stride_row, const int64_t nb2, const bool act_per_slot, const gp100_moe_ids m) {
 #if __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
     const int slot = blockIdx.y;
-    const int e    = m.local(slot);
+    int e = m.local(slot);
     if (e < 0) {
         return;
     }
+    const bool rep = e >= m.n_exp;
+    e -= rep ? m.n_exp : 0;
+    const char * vW = rep ? vW1 : vW0;
+    const char * vG = rep ? vG1 : vG0;
     const int64_t K = nsb * QK_K;
     const int64_t c = act_per_slot ? slot : slot / m.neu;
     if constexpr (type == GGML_TYPE_Q6_K) {
@@ -1920,7 +1974,7 @@ static __global__ void __launch_bounds__(128) gp100_moe_mm(
         gp100_mmvq_kq_body<type, R, GLU>(vW + e*nb2, vG + e*nb2, y + c*K, ys + c*(K/32), s16 + c*(K/16), dst + (int64_t) slot*nrows, nrows, nsb, stride_row);
     }
 #else
-    GGML_UNUSED_VARS(vW, vG, y, ys, s16, dst, nrows, nsb, stride_row, nb2, act_per_slot, m);
+    GGML_UNUSED_VARS(vW0, vG0, vW1, vG1, y, ys, s16, dst, nrows, nsb, stride_row, nb2, act_per_slot, m);
     NO_DEVICE_CODE;
 #endif // __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
 }
@@ -1942,25 +1996,29 @@ static __global__ void gp100_moe_reduce(const float * __restrict__ S, const floa
 }
 
 template <int R, bool GLU>
-static void gp100_moe_launch(const ggml_tensor * W, const ggml_tensor * G, const gp100_act & x, float * dst, const bool act_per_slot,
+static void gp100_moe_launch(const ggml_tensor * mmW, const ggml_tensor * mmG, const gp100_act & x, float * dst, const bool act_per_slot,
                              const gp100_moe_ids & m, const int nslots, cudaStream_t stream) {
+    const ggml_tensor * W = mmW->src[0];
     const int  nrows = W->ne[1];
     const int  nsb   = W->ne[0] / QK_K;
     const int  sr    = W->nb[1] / ggml_type_size(W->type);
     const dim3 grid((nrows + 4*R - 1) / (4*R), nslots);
     const char * w = (const char *) W->data;
-    const char * g = G ? (const char *) G->data : nullptr;
+    const char * g = mmG ? (const char *) mmG->src[0]->data : nullptr;
+    const bool replica = m.map != nullptr;
+    const char * w1 = replica ? (const char *) mmW->src[GGML_MUL_MAT_ID_SRC_EXPERT_REPLICA]->data : nullptr;
+    const char * g1 = replica && mmG ? (const char *) mmG->src[GGML_MUL_MAT_ID_SRC_EXPERT_REPLICA]->data : nullptr;
     switch (W->type) {
-        case GGML_TYPE_Q4_K: gp100_moe_mm<GGML_TYPE_Q4_K, R, GLU><<<grid, 128, 0, stream>>>(w, g, x.y, x.ys, x.s16, dst, nrows, nsb, sr, W->nb[2], act_per_slot, m); break;
-        case GGML_TYPE_Q5_K: gp100_moe_mm<GGML_TYPE_Q5_K, R, GLU><<<grid, 128, 0, stream>>>(w, g, x.y, x.ys, x.s16, dst, nrows, nsb, sr, W->nb[2], act_per_slot, m); break;
-        case GGML_TYPE_Q6_K: gp100_moe_mm<GGML_TYPE_Q6_K, R, GLU><<<grid, 128, 0, stream>>>(w, g, x.y, x.ys, x.s16, dst, nrows, nsb, sr, W->nb[2], act_per_slot, m); break;
+        case GGML_TYPE_Q4_K: gp100_moe_mm<GGML_TYPE_Q4_K, R, GLU><<<grid, 128, 0, stream>>>(w, g, w1, g1, x.y, x.ys, x.s16, dst, nrows, nsb, sr, W->nb[2], act_per_slot, m); break;
+        case GGML_TYPE_Q5_K: gp100_moe_mm<GGML_TYPE_Q5_K, R, GLU><<<grid, 128, 0, stream>>>(w, g, w1, g1, x.y, x.ys, x.s16, dst, nrows, nsb, sr, W->nb[2], act_per_slot, m); break;
+        case GGML_TYPE_Q6_K: gp100_moe_mm<GGML_TYPE_Q6_K, R, GLU><<<grid, 128, 0, stream>>>(w, g, w1, g1, x.y, x.ys, x.s16, dst, nrows, nsb, sr, W->nb[2], act_per_slot, m); break;
         default: GGML_ABORT("unsupported type");
     }
     CUDA_CHECK(cudaGetLastError());
 }
 
 void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * down,
-                         const ggml_tensor * weights, ggml_tensor * dst) {
+                         const ggml_tensor * weights, ggml_tensor * dst, const bool replica) {
     cudaStream_t stream = ctx.stream();
     const ggml_tensor * ids = up->src[2];
     const int neu    = ids->ne[0];
@@ -1968,8 +2026,15 @@ void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up
     const int n_ff   = up->src[0]->ne[1];
     const int n_embd = down->src[0]->ne[1];
     const bool split = ggml_get_op_params_i32(up, GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT) != 0;
-    const gp100_moe_ids m = { (const int32_t *) ids->data, (int) (ids->nb[1] / sizeof(int32_t)), neu,
-        split ? ggml_get_op_params_i32(up, GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET) : 0, (int) up->src[0]->ne[2] };
+    gp100_moe_ids m = { (const int32_t *) ids->data, (int) (ids->nb[1] / sizeof(int32_t)), neu,
+        split ? ggml_get_op_params_i32(up, GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET) : 0, (int) up->src[0]->ne[2], nullptr };
+
+    ggml_cuda_pool_alloc<int32_t> map(ctx.pool());
+    if (replica) {
+        map.alloc(nslots);
+        gp100_moe_assign<<<1, 1, 0, stream>>>(m, nslots, ggml_get_op_params_i32(up, GGML_MUL_MAT_ID_PARAM_EXPERT_NDEV), map.get());
+        m.map = map.get();
+    }
 
     ggml_cuda_pool_alloc<char> tmp(ctx.pool());
     const gp100_act x = gp100_get_act(ctx, up->src[1], tmp);
@@ -1984,12 +2049,12 @@ void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up
     char * base = hbuf.get();
     const gp100_act a = { (half *) base, (float2 *) (base + off_ys), (float *) (base + off_s16) };
 
-    gp100_moe_launch<1, true>(up->src[0], gate->src[0], x, h.get(), false, m, nslots, stream);
+    gp100_moe_launch<1, true>(up, gate, x, h.get(), false, m, nslots, stream);
 
     // the slots without a local expert are converted too, nothing reads them
     gp100_prep_act<<<(nh / 32 + 3) / 4, 128, 0, stream>>>(h.get(), a.y, a.ys, a.s16, nh / 32, n_ff / 32, n_ff);
 
-    gp100_moe_launch<4, false>(down->src[0], nullptr, a, d.get(), true, m, nslots, stream);
+    gp100_moe_launch<4, false>(down, nullptr, a, d.get(), true, m, nslots, stream);
 
     const dim3 grid((n_embd + 255) / 256, ids->ne[1]);
     gp100_moe_reduce<<<grid, 256, 0, stream>>>(d.get(), (const float *) weights->data, (float *) dst->data, n_embd, m);
