@@ -1618,7 +1618,10 @@ bool ggml_cuda_gp100_mmvq_supported(const int cc, const ggml_tensor * src0, cons
     // rows (ne[1]) or, for one-token-per-sequence batches shaped [K, 1, n_seqs] (qwen35's ssm_out), its ne[2].
     const int64_t ncols = gp100_ncols(src1);
     if (gp100_is_q8_0_short(src0) && ncols >= 1 && ncols <= 4 && !fusion) {
-        if (ncols < 1 || ncols > 8 || gp100_ncols(dst) != ncols || src1->ne[1] != dst->ne[1] ||
+        return gp100_ncols(dst) == ncols && src1->ne[1] == dst->ne[1] && src1->ne[3] == 1 && dst->nb[0] == sizeof(float) &&
+               src0->ne[2] == 1 && src0->ne[3] == 1 && src1->nb[0] == sizeof(float) && (uintptr_t) src0->data % 16 == 0;
+    }
+    if (ncols < 1 || ncols > 8 || gp100_ncols(dst) != ncols || src1->ne[1] != dst->ne[1] ||
         (ncols > 1 && (fusion || (src0->type != GGML_TYPE_Q4_K && src0->type != GGML_TYPE_Q5_K &&
                                   src0->type != GGML_TYPE_IQ4_XS &&
                                   src0->type != GGML_TYPE_Q3_K && !(src0->type == GGML_TYPE_Q8_0 && src0->ne[1] >= 2048) &&
@@ -1630,9 +1633,6 @@ bool ggml_cuda_gp100_mmvq_supported(const int cc, const ggml_tensor * src0, cons
         // (7.68 vs 6.18 ms per MTP verify batch) but wins at 4 concurrent sequences (batched decode 73.1 -> 74.2
         // tok/s aggregate), so it takes 2..4 columns only
         return false;
-    }
-    return src1->ne[3] == 1 && dst->nb[0] == sizeof(float) && src0->ne[2] == 1 && src0->ne[3] == 1 && src1->nb[0] == sizeof(float) &&
-               (uintptr_t) src0->data % 16 == 0;
     }
     return src1->ne[3] == 1 && dst->nb[0] == sizeof(float) &&
            src0->ne[2] == 1 && src0->ne[3] == 1 && src1->nb[0] == sizeof(float) &&

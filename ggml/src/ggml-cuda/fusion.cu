@@ -2618,14 +2618,16 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
                 break;
             }
 
-            if (ggml_cuda_should_fuse_mul_mat_vec_q(up)) {
-                ggml_cuda_mm_fusion_args_host fusion_data{};
-                fusion_data.gate       = gate->src[0];
-                fusion_data.x_scale    = ggml_get_src_scale(up, 0);
-                fusion_data.gate_scale = ggml_get_src_scale(gate, 0);
-                fusion_data.glu_op     = ggml_get_glu_op(glu);
-                fusion_data.glu_limit  = ggml_get_op_params_f32(glu, 3);
+            ggml_cuda_mm_fusion_args_host fusion_data{};
+            fusion_data.gate       = gate->src[0];
+            fusion_data.x_scale    = ggml_get_src_scale(up, 0);
+            fusion_data.gate_scale = ggml_get_src_scale(gate, 0);
+            fusion_data.glu_op     = ggml_get_glu_op(glu);
+            fusion_data.glu_limit  = ggml_get_op_params_f32(glu, 3);
 
+            // the GP100 kernels have their own gate/up/GLU variant
+            if (ggml_cuda_should_fuse_mul_mat_vec_q(up) ||
+                    ggml_cuda_gp100_mmvq_supported(ggml_cuda_info().devices[cuda_ctx->device].cc, src0, src1, ids, glu, &fusion_data)) {
                 ggml_cuda_mul_mat_vec_q(*cuda_ctx, src0, src1, local_ids(), glu, &fusion_data);
                 fused_mul_mat_vec = true;
                 fused_node_count  = 3;
