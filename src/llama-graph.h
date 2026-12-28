@@ -1411,6 +1411,9 @@ struct llm_graph_context {
 
     llm_graph_input_attn_kv * build_attn_inp_kv() const;
 
+    // write K and V to the cache without attention
+    void build_attn_store_kv(llm_graph_input_attn_kv * inp, ggml_tensor * k_cur, ggml_tensor * v_cur, int il) const;
+
     ggml_tensor * build_attn(
             llm_graph_input_attn_kv * inp,
             ggml_tensor * wo,
@@ -1632,6 +1635,9 @@ struct llm_graph_context {
 
     // write the unmasked h_nextn rows into h_nextn_dev at their batch rows
     void build_h_nextn_dev() const;
+
+    // crop t_h_nextn to the output rows when the graph has a row per token but the masked extraction reads n_outputs rows
+    void build_h_nextn_masked() const;
 
     //
     // dense (out)

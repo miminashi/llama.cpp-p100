@@ -213,6 +213,9 @@ struct common_speculative_impl {
 
     virtual void accept(llama_seq_id seq_id, uint16_t n_accepted, bool is_other) = 0;
 
+    // (optional) decode the tokens of seq_id that still wait for the draft context
+    virtual void flush(llama_seq_id /*seq_id*/) {}
+
     // (optional) serialize/restore per-seq internal state (e.g. eagle3's deferred boundary).
     virtual bool get_state(llama_seq_id /*seq_id*/, std::vector<uint8_t> & /*data*/) const { return false; }
     virtual void set_state(llama_seq_id /*seq_id*/, const std::vector<uint8_t> & /*data*/) {}
@@ -2028,6 +2031,20 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
     int32_t n_batch_tgt = 0;
     std::vector<int32_t> verify_row0; // [n_seq] device row of the first verify row, see verify_h_rows
 
+    // The catch-up of a verified draft waits until the next draft, which decodes the accepted tokens together with its
+    // first token. Only for a single head with host h rows.
+    struct catch_up {
+        // the last draft: process() must see exactly these tokens
+        llama_tokens drafted; // id_last and the draft
+        llama_pos    pos0 = -1;
+
+        // tokens to decode, n_valid < 0 until accept()
+        llama_tokens       ids;
+        std::vector<float> h; // [ids.size()][n_embd]
+        int32_t            n_valid = -1;
+    };
+    std::vector<catch_up> catch_ups; // [n_seq]
+
     common_speculative_impl_draft_mtp(const common_params_speculative & params, uint32_t n_seq)
         : common_speculative_impl(COMMON_SPECULATIVE_TYPE_DRAFT_MTP, n_seq, params.draft.n_max)
         , params(params.draft)
@@ -2105,6 +2122,7 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
 
         n_batch_tgt = (int32_t) llama_n_batch(ctx_tgt);
         verify_row0.assign(n_seq, -1);
+        catch_ups.assign(n_seq, {});
 
         // shared memory and chained heads keep the host rows
         if (!is_mem_shared && !chain_heads) {
@@ -2133,6 +2151,53 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             llama_sampler_free(backend_chains[seq_id]);
         }
         backend_chains.clear();
+    }
+
+    // add the waiting tokens of seq_id to the batch, the caller drops them after the decode
+    void add_catch_up(llama_seq_id seq_id) {
+        auto & cu = catch_ups[seq_id];
+        for (int32_t k = 0; k < cu.n_valid; ++k) {
+            const int32_t idx = batch.add(cu.ids[k], cu.pos0 + k, seq_id, false);
+            batch.set_embd_state(idx, { cu.h.data() + (size_t) k * n_embd, 1, (size_t) n_embd });
+        }
+    }
+
+    void drop_catch_up(llama_seq_id seq_id) {
+        catch_ups[seq_id].ids.clear();
+        catch_ups[seq_id].n_valid = -1;
+    }
+
+    void flush(llama_seq_id seq_id) override {
+        if (seq_id < 0 || seq_id >= (llama_seq_id) n_seq) {
+            return;
+        }
+        catch_ups[seq_id].drafted.clear();
+        if (catch_ups[seq_id].n_valid <= 0) {
+            return;
+        }
+        batch.clear();
+        add_catch_up(seq_id);
+        drop_catch_up(seq_id);
+        const int32_t rc = llama_process(params.ctx_dft, LLAMA_PROCESS_TYPE_DECODE, batch.get());
+        if (rc != 0) {
+            SPC_ERR("llama_process(ctx_dft) failed rc=%d\n", (int) rc);
+        }
+    }
+
+    // true if the tokens of seq_id in the batch are the last draft
+    bool is_last_draft(const common_batch & batch_in, llama_seq_id seq_id) const {
+        const auto &  cu  = catch_ups[seq_id];
+        const int32_t beg = i_batch_beg[seq_id];
+        if (cu.drafted.size() < 2 || i_batch_end[seq_id] - beg + 1 != (int32_t) cu.drafted.size()) {
+            return false;
+        }
+        for (size_t k = 0; k < cu.drafted.size(); ++k) {
+            const auto & t = batch_in.tokens[beg + k];
+            if (t.seq_id != seq_id || !t.output || t.id != cu.drafted[k] || t.pos[0] != cu.pos0 + (llama_pos) k) {
+                return false;
+            }
+        }
+        return true;
     }
 
     void begin(llama_seq_id seq_id, const llama_tokens & prompt) override {
@@ -2182,6 +2247,16 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             }
         }
 
+        // no draft took the accepted tokens since the last call
+        for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
+            if (i_batch_beg[seq_id] >= 0) {
+                if (catch_ups[seq_id].n_valid > 0) {
+                    flush(seq_id);
+                }
+                drop_catch_up(seq_id);
+            }
+        }
+
         auto * ctx_tgt = this->params.ctx_tgt;
         auto * ctx_dft = this->params.ctx_dft;
 
@@ -2208,10 +2283,30 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
 
             const float * h_tgt = dev_rows ? nullptr : llama_get_embeddings_nextn(ctx_tgt);
 
+            std::vector<bool> wait(n_seq, false);
+            for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
+                if (i_batch_beg[seq_id] < 0) {
+                    continue;
+                }
+                auto & cu = catch_ups[seq_id];
+                if (!dev_rows && !chain_heads && is_last_draft(batch_in, seq_id)) {
+                    const size_t n = cu.drafted.size();
+                    cu.ids = std::move(cu.drafted);
+                    cu.h.resize(n * n_embd);
+                    std::memcpy(cu.h.data(), pending_h[seq_id].data(), row_bytes);
+                    std::memcpy(cu.h.data() + n_embd, h_tgt + (size_t) i_batch_beg[seq_id] * n_embd, (n - 1) * row_bytes);
+                    wait[seq_id] = true;
+                }
+                cu.drafted.clear();
+            }
+
             for (int k = 0; k < n_tokens; ++k) {
                 const auto & t = batch_in.tokens[k];
 
                 const llama_seq_id seq_id = t.seq_id;
+                if (wait[seq_id]) {
+                    continue;
+                }
 
                 // vision tokens carry an embedding instead of an id
                 int32_t idx;
@@ -2238,7 +2333,7 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             auto * mem_dft = llama_get_memory(ctx_dft);
 
             bool ok = true;
-            for (int head = 0; head < n_mtp_layers; ++head) {
+            for (int head = 0; head < n_mtp_layers && batch.size() > 0; ++head) {
                 if (chain_heads) {
                     // ref: https://github.com/ggml-org/llama.cpp/pull/24340/changes#r3413498544
                     for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
@@ -2311,6 +2406,19 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
     void draft(common_speculative_draft_params_vec & dparams) override {
         auto & ctx_dft = params.ctx_dft;
 
+        // the waiting tokens and the first tokens of the drafts must fit in one batch
+        size_t n_first = 0;
+        for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
+            if (dparams[seq_id].drafting) {
+                n_first += 1 + std::max(catch_ups[seq_id].n_valid, 0);
+            }
+        }
+        if (n_first > llama_n_batch(ctx_dft)) {
+            for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
+                flush(seq_id);
+            }
+        }
+
         batch.clear();
 
         // keep track of which sequences are still drafting
@@ -2340,6 +2448,8 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             if (!dp.result_q) {
                 common_sampler_reset(smpls[seq_id].get());
             }
+
+            add_catch_up(seq_id);
 
             const int32_t idx = batch.add(dp.id_last, dp.pos0, seq_id, true);
             batch.set_embd_state(idx, { pending_h[seq_id].data(), 1, (size_t) n_embd });
@@ -2373,6 +2483,20 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             int ret = llama_process(ctx_dft, LLAMA_PROCESS_TYPE_DECODE, batch.get());
             if (ret != 0) {
                 SPC_ERR("llama_process[%d] returned %d\n", i, ret);
+            }
+            if (i == 0) {
+                for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
+                    if (!drafting[seq_id]) {
+                        continue;
+                    }
+                    if (ret != 0) {
+                        // there is no draft, but the accepted tokens must reach the draft context
+                        flush(seq_id);
+                    }
+                    drop_catch_up(seq_id);
+                }
+            }
+            if (ret != 0) {
                 break;
             }
 
@@ -2471,6 +2595,11 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             if (dp.result->size() < (size_t) params.n_min) {
                 dp.result->clear();
             }
+
+            auto & cu = catch_ups[seq_id];
+            cu.drafted = { dp.id_last };
+            cu.drafted.insert(cu.drafted.end(), dp.result->begin(), dp.result->end());
+            cu.pos0 = dp.pos0;
         }
     }
 
@@ -2485,6 +2614,11 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
         }
 
         const int32_t i_h = std::min<int32_t>(n_accepted, n_rows - 1);
+
+        auto & cu = catch_ups[seq_id];
+        if (!cu.ids.empty()) {
+            cu.n_valid = i_h + 1;
+        }
         if (dev_rows) {
             // process() already fetched the last row
             if (i_h != n_rows - 1) {
@@ -3628,6 +3762,16 @@ bool common_speculative_process(common_speculative * spec, const common_batch & 
     }
 
     return result;
+}
+
+void common_speculative_flush(common_speculative * spec, llama_seq_id seq_id) {
+    if (spec == nullptr) {
+        return;
+    }
+
+    for (auto & impl : spec->impls) {
+        impl->flush(seq_id);
+    }
 }
 
 void common_speculative_draft(common_speculative * spec) {

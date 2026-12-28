@@ -3669,6 +3669,22 @@ static void build_attn_scale_kv_inputs(
     }
 }
 
+void llm_graph_context::build_attn_store_kv(llm_graph_input_attn_kv * inp, ggml_tensor * k_cur, ggml_tensor * v_cur, int il) const {
+    if (inp->self_k_rot[il]) {
+        k_cur = llama_mul_mat_hadamard(ctx0, k_cur, inp->self_k_rot[il]);
+    }
+    if (inp->self_v_rot[il]) {
+        v_cur = llama_mul_mat_hadamard(ctx0, v_cur, inp->self_v_rot[il]);
+    }
+
+    const auto * mctx_cur = inp->mctx;
+
+    build_attn_scale_kv_inputs(ctx0, mctx_cur, k_cur, v_cur, il);
+
+    ggml_build_forward_expand(gf, mctx_cur->cpy_k(ctx0, k_cur, inp->get_k_idxs(), il));
+    ggml_build_forward_expand(gf, mctx_cur->cpy_v(ctx0, v_cur, inp->get_v_idxs(), il));
+}
+
 ggml_tensor * llm_graph_context::build_attn(
         llm_graph_input_attn_kv * inp,
         ggml_tensor * wo,
@@ -4952,6 +4968,17 @@ void llm_graph_context::build_layer_inp_dev() const {
     GGML_ASSERT(col*n_embd == layer_inp_dev->ne[0]);
 
     res->add_input(std::move(inp));
+}
+
+void llm_graph_context::build_h_nextn_masked() const {
+    ggml_tensor * src = res->t_h_nextn;
+    if (src == nullptr || !cparams.embeddings_nextn || !cparams.embeddings_nextn_masked || n_outputs == 0 || n_outputs == n_tokens ||
+            ggml_nrows(src) != n_tokens) {
+        return;
+    }
+
+    res->t_h_nextn = ggml_get_rows(ctx0, ggml_reshape_2d(ctx0, src, src->ne[0], n_tokens), build_inp_out_ids());
+    ggml_build_forward_expand(gf, res->t_h_nextn);
 }
 
 void llm_graph_context::build_h_nextn_dev() const {
