@@ -209,6 +209,7 @@ struct ggml_backend_cuda_context {
     // advanced on every graph_compute, the GP100 activation cache is valid only within one call
     uint64_t graph_epoch = 0;
     ggml_cuda_gp100_act_cache gp100_act_cache[GGML_CUDA_MAX_STREAMS] = {};
+    uint64_t upload_seq = 0; // the last small upload that stream() waits for
 
     // [TAG_CONVERT_SCRATCH] convert scratches written in the current graph_compute call
     std::vector<ggml_tensor *> convert_written;
