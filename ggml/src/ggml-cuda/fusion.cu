@@ -2770,13 +2770,15 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
 
     if (ggml_cuda_can_fuse(cgraph, i, { GGML_OP_RMS_NORM, GGML_OP_MUL }, {})) {
         const ggml_tensor * mul = cgraph->nodes[i + 1];
-        bool mm_reads = false;
-        for (int j = i + 2; j < std::min(cgraph->n_nodes, i + 16) && !mm_reads; ++j) {
+        const ggml_tensor * mm  = nullptr; // a matmul that reads the result
+        for (int j = i + 2; j < std::min(cgraph->n_nodes, i + 16) && mm == nullptr; ++j) {
             const ggml_tensor * n = cgraph->nodes[j];
-            mm_reads = (n->op == GGML_OP_MUL_MAT || n->op == GGML_OP_MUL_MAT_ID) && ggml_is_quantized(n->src[0]->type) &&
-                (n->src[1] == mul || n->src[1]->view_src == mul);
+            if ((n->op == GGML_OP_MUL_MAT || n->op == GGML_OP_MUL_MAT_ID) && ggml_is_quantized(n->src[0]->type) &&
+                    (n->src[1] == mul || n->src[1]->view_src == mul)) {
+                mm = n;
+            }
         }
-        if (!mm_reads || !ggml_cuda_gp100_rms_norm_mul(*cuda_ctx, node, cgraph->nodes[i + 1])) {
+        if (mm == nullptr || !ggml_cuda_gp100_rms_norm_mul(*cuda_ctx, node, cgraph->nodes[i + 1], mm->src[1])) {
             ggml_cuda_op_rms_norm_fused(*cuda_ctx, node, cgraph->nodes[i + 1]);
         }
         return 1;

@@ -143,6 +143,7 @@ struct test_rms_norm_mul_mat : public test_case {
     const int64_t n_embd;
     const int64_t n;
     const bool inplace; // the memory of the RMS_NORM input is free after the norm
+    const int64_t n_part; // the norm is over n_embd/n_part elements
 
     std::string op_desc(ggml_tensor * t) override {
         GGML_UNUSED(t);
@@ -154,18 +155,20 @@ struct test_rms_norm_mul_mat : public test_case {
 
     bool run_whole_graph() override { return true; }
 
-    std::string vars() override { return VARS_TO_STR4(type, n_embd, n, inplace); }
+    std::string vars() override { return VARS_TO_STR5(type, n_embd, n, inplace, n_part); }
 
-    test_rms_norm_mul_mat(ggml_type type, int64_t n_embd, int64_t n, bool inplace) : type(type), n_embd(n_embd), n(n), inplace(inplace) {}
+    test_rms_norm_mul_mat(ggml_type type, int64_t n_embd, int64_t n, bool inplace, int64_t n_part) :
+        type(type), n_embd(n_embd), n(n), inplace(inplace), n_part(n_part) {}
 
     ggml_tensor * build_graph(ggml_context * ctx) override {
-        ggml_tensor * x  = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd, n);
-        ggml_tensor * w  = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, n_embd);
+        ggml_tensor * x  = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, n_embd/n_part, n_part, n);
+        ggml_tensor * w  = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd/n_part, n_part);
         ggml_tensor * m0 = ggml_new_tensor_2d(ctx, type, n_embd, 256);
         ggml_tensor * m1 = ggml_new_tensor_2d(ctx, type, n_embd, 512);
 
         ggml_tensor * cur = inplace ? ggml_sqr(ctx, x) : x;
         cur = ggml_mul(ctx, ggml_rms_norm(ctx, cur, 1e-6f), w);
+        cur = ggml_reshape_2d(ctx, cur, n_embd, n);
         ggml_tensor * a = ggml_mul_mat(ctx, m0, cur);
         ggml_tensor * b = ggml_mul_mat(ctx, m1, cur);
         ggml_tensor * out = ggml_concat(ctx, ggml_concat(ctx, a, b, 0), cur, 0);
@@ -4627,7 +4630,10 @@ void add_eval_cases_fusion(std::vector<std::unique_ptr<test_case>> & test_cases)
         for (int64_t n_embd : { 256, 2048, 8192 }) {
             for (int64_t n : { 1, 3, 8, 9 }) {
                 for (bool inplace : { false, true }) {
-                    test_cases.emplace_back(new test_rms_norm_mul_mat(type, n_embd, n, inplace));
+                    test_cases.emplace_back(new test_rms_norm_mul_mat(type, n_embd, n, inplace, 1));
+                    if (n_embd == 8192) {
+                        test_cases.emplace_back(new test_rms_norm_mul_mat(type, n_embd, n, inplace, 4));
+                    }
                 }
             }
         }

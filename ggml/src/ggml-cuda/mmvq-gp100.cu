@@ -1591,7 +1591,7 @@ bool ggml_cuda_gp100_mmvq_supported(const int cc, const ggml_tensor * src0, cons
     if (ncols < 1 || ncols > 8 || gp100_ncols(dst) != ncols || src1->ne[1] != dst->ne[1] ||
         (ncols > 1 && (fusion || (src0->type != GGML_TYPE_Q4_K && src0->type != GGML_TYPE_Q5_K &&
                                   src0->type != GGML_TYPE_IQ4_XS &&
-                                  src0->type != GGML_TYPE_Q3_K && !(src0->type == GGML_TYPE_Q8_0 && src0->ne[1] >= 2048) &&
+                                  src0->type != GGML_TYPE_Q3_K && !(src0->type == GGML_TYPE_Q8_0 && src0->ne[1] >= 128) &&
                                   !(src0->type == GGML_TYPE_Q6_K && ncols <= 4))))) {
         // Multi-column Q8_0 takes large matrices only: at 4 columns it wins there (0.178 -> 0.085 ms) but the
         // 24-row alpha/beta projections run only 24 blocks and lose (8 -> 10 us each). IQ4_NL stays generic: its
@@ -1750,9 +1750,12 @@ static void gp100_launch_nc(const void * W, const half * y, const float2 * ys, c
     } else if constexpr (type == GGML_TYPE_Q3_K) {
         gp100_mmvq_q3_K_nc<R, NC><<<nblocks, 128, 0, stream>>>(W, y, ys, s16, dst, nrows, nsb, stride_row, stride_dst);
     } else if constexpr (type == GGML_TYPE_Q8_0) {
-        // short matrices split K over the block's 4 warps (as gp100_mmvq_b32 does), long ones take 2 rows per warp
-        // large matrices only (the support gate keeps short ones on the generic kernel); 4 rows per warp
+        // short matrices split K over the block's 4 warps (as gp100_mmvq_b32 does), long ones take 4 rows per warp
         // (in situ at 4 columns: R=1 0.133, R=2 0.122, R=4 0.085 ms)
+        if (nrows < 2048) {
+            gp100_mmvq_b32_nc<type, 1, 4, NC><<<nrows, 128, 0, stream>>>(W, y, ys, dst, nrows, nsb, stride_row, stride_dst);
+            return;
+        }
         gp100_mmvq_b32_nc<type, 4, 1, NC><<<(nrows + 15) / 16, 128, 0, stream>>>(W, y, ys, dst, nrows, nsb, stride_row, stride_dst);
     } else if constexpr (type == GGML_TYPE_IQ4_XS) {
         gp100_mmvq_iq4_xs_nc<R, NC><<<nblocks, 128, 0, stream>>>(W, y, ys, dst, nrows, nsb, stride_row, stride_dst);
@@ -2063,13 +2066,15 @@ void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up
 }
 
 // RMS_NORM * weight of rows that a matmul reads, also writes the fp16 activations of gp100_prep_act
+// a matmul column is one or more rows, all buffers are contiguous; w has nrows_w rows
 // one block per row if x and out share the memory, else each block sums the full row and writes its part
 static __global__ void gp100_rms_norm_mul_prep(const float * __restrict__ x, const float * __restrict__ w, float * __restrict__ out,
                                                half * __restrict__ y, float2 * __restrict__ ys, float * __restrict__ s16,
-                                               const int K, const float eps, const int64_t stride_x) {
+                                               const int K, const float eps, const int nrows_w) {
 #if __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
     __shared__ float red[8];
-    x   += blockIdx.y * stride_x;
+    x   += (int64_t) blockIdx.y * K;
+    w   += (int64_t) (blockIdx.y % nrows_w) * K;
     out += (int64_t) blockIdx.y * K;
     y   += (int64_t) blockIdx.y * K;
     ys  += blockIdx.y * (K / 32);
@@ -2123,12 +2128,12 @@ static __global__ void gp100_rms_norm_mul_prep(const float * __restrict__ x, con
         }
     }
 #else
-    GGML_UNUSED_VARS(x, w, out, y, ys, s16, K, eps, stride_x);
+    GGML_UNUSED_VARS(x, w, out, y, ys, s16, K, eps, nrows_w);
     NO_DEVICE_CODE;
 #endif // __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
 }
 
-bool ggml_cuda_gp100_rms_norm_mul(ggml_backend_cuda_context & ctx, const ggml_tensor * rms_norm, ggml_tensor * mul) {
+bool ggml_cuda_gp100_rms_norm_mul(ggml_backend_cuda_context & ctx, const ggml_tensor * rms_norm, ggml_tensor * mul, const ggml_tensor * src1) {
     static const bool disabled = getenv("GGML_CUDA_GP100_NO_NORM_FUSION") != nullptr;
     if (disabled || ggml_cuda_info().devices[ctx.device].cc != GGML_CUDA_CC_PASCAL || !gp100_cache_enabled()) {
         return false;
@@ -2137,15 +2142,19 @@ bool ggml_cuda_gp100_rms_norm_mul(ggml_backend_cuda_context & ctx, const ggml_te
     const ggml_tensor * w = mul->src[0] == rms_norm ? mul->src[1] : mul->src[0];
     const int64_t K     = x->ne[0];
     const int64_t nrows = ggml_nrows(x);
-    if (x->type != GGML_TYPE_F32 || w->type != GGML_TYPE_F32 || mul->type != GGML_TYPE_F32 || nrows > MMVQ_MAX_BATCH_SIZE || x->ne[1] != nrows ||
-        ggml_nrows(w) != 1 || w->ne[0] != K || !ggml_are_same_shape(x, mul) || !ggml_is_contiguous(w) || !ggml_is_contiguous(mul) ||
-        x->nb[0] != sizeof(float) || x->nb[1] % 16 != 0 || (uintptr_t) x->data % 16 != 0 || K % QK_K != 0 || K * nrows > GP100_ACT_CACHE_MAX_K) {
+    const int64_t ncols = ggml_nelements(x) / src1->ne[0];
+    if (x->type != GGML_TYPE_F32 || w->type != GGML_TYPE_F32 || mul->type != GGML_TYPE_F32 || !ggml_are_same_shape(x, mul) ||
+        w->ne[0] != K || (w->ne[1] != 1 && w->ne[1] != x->ne[1]) || w->ne[2] != 1 || w->ne[3] != 1 ||
+        !ggml_is_contiguous(x) || !ggml_is_contiguous(w) || !ggml_is_contiguous(mul) || (uintptr_t) x->data % 16 != 0 ||
+        ncols > MMVQ_MAX_BATCH_SIZE || K % QK_K != 0 || K * nrows > GP100_ACT_CACHE_MAX_K ||
+        gp100_act_key(src1) != gp100_act_key(mul) || src1->data != mul->data || ggml_nelements(src1) != ggml_nelements(mul) ||
+        !ggml_is_contiguous(src1) || gp100_ncols(src1) != ncols) {
         return false;
     }
     const char * x0 = (const char *) x->data;
     const char * d0 = (const char *) mul->data;
     const bool overlap = x0 < d0 + ggml_nbytes(mul) && d0 < x0 + ggml_nbytes(x);
-    if (overlap && (x0 != d0 || !ggml_is_contiguous(x))) {
+    if (overlap && x0 != d0) {
         return false;
     }
     float eps;
@@ -2155,8 +2164,8 @@ bool ggml_cuda_gp100_rms_norm_mul(ggml_backend_cuda_context & ctx, const ggml_te
     const int  nthreads = overlap ? 256 : 128;
     const dim3 grid(overlap ? 1 : (K / 32 + 3) / 4, nrows);
     gp100_rms_norm_mul_prep<<<grid, nthreads, 0, ctx.stream()>>>((const float *) x->data, (const float *) w->data, (float *) mul->data,
-        (half *) c.buf, (float2 *) (c.buf + GP100_OFF_YS), (float *) (c.buf + GP100_OFF_S16), K, eps, x->nb[1] / sizeof(float));
+        (half *) c.buf, (float2 *) (c.buf + GP100_OFF_YS), (float *) (c.buf + GP100_OFF_S16), K, eps, w->ne[1]);
     CUDA_CHECK(cudaGetLastError());
-    c.src1 = gp100_act_key(mul); c.data = mul->data; c.K = K; c.ncols = nrows; c.epoch = ctx.graph_epoch;
+    c.src1 = gp100_act_key(src1); c.data = src1->data; c.K = src1->ne[0]; c.ncols = ncols; c.epoch = ctx.graph_epoch;
     return true;
 }
