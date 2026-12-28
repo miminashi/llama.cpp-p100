@@ -110,7 +110,6 @@ static __global__ void dsv4_hc_pre(
         T * dst,
         int64_t n_embd,
         int64_t hc,
-        int64_t n_tokens,
         int64_t sx0,
         int64_t sx1,
         int64_t sx2,
@@ -125,17 +124,14 @@ static __global__ void dsv4_hc_pre(
         float w_scale_out,
         float w_bias_out) {
     ggml_cuda_pdl_lc();
-    const int64_t ir = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
-    const int64_t nr = n_embd * n_tokens;
+    const int64_t i0 = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
+    const int64_t it = blockIdx.y;
 
-    if (ir >= nr) {
+    if (i0 >= n_embd) {
         return;
     }
 
     ggml_cuda_pdl_sync();
-
-    const int64_t i0 = ir % n_embd;
-    const int64_t it = ir / n_embd;
 
     float sum = 0.0f;
     for (int64_t ih = 0; ih < hc; ++ih) {
@@ -165,7 +161,6 @@ static __global__ void dsv4_hc_post(
         T * dst,
         int64_t n_embd,
         int64_t hc,
-        int64_t n_tokens,
         int64_t sx0,
         int64_t sx1,
         int64_t sr0,
@@ -182,18 +177,15 @@ static __global__ void dsv4_hc_post(
         float gate_scale_in,
         float gate_scale_out) {
     ggml_cuda_pdl_lc();
-    const int64_t ir = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
-    const int64_t nr = n_embd * hc * n_tokens;
+    const int64_t i0   = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
+    const int64_t idst = blockIdx.y;
+    const int64_t it   = blockIdx.z;
 
-    if (ir >= nr) {
+    if (i0 >= n_embd) {
         return;
     }
 
     ggml_cuda_pdl_sync();
-
-    const int64_t i0   = ir % n_embd;
-    const int64_t idst = (ir / n_embd) % hc;
-    const int64_t it   = ir / (n_embd * hc);
 
     float p = ggml_cuda_cast<float>(post[idst*sp0 + it*sp1]);
     if constexpr (gated) {
@@ -326,9 +318,9 @@ static void dsv4_hc_pre_cuda(ggml_backend_cuda_context & ctx, ggml_tensor * dst,
     const bool  gated = ggml_get_op_params_i32(dst, 1) != 0;
 
     const int block_size = 256;
-    const int64_t nr = n_embd * n_tokens;
+    GGML_ASSERT(n_tokens <= 65535); // grid size
     const dim3 block_dims(block_size, 1, 1);
-    const dim3 grid_dims((nr + block_size - 1) / block_size, 1, 1);
+    const dim3 grid_dims((n_embd + block_size - 1) / block_size, n_tokens, 1);
     const ggml_cuda_kernel_launch_params launch_params = ggml_cuda_kernel_launch_params(grid_dims, block_dims, 0, ctx.stream());
 
     GGML_ASSERT(!(gated && affine));
@@ -336,7 +328,7 @@ static void dsv4_hc_pre_cuda(ggml_backend_cuda_context & ctx, ggml_tensor * dst,
     auto kernel = gated ? dsv4_hc_pre<true, false, T> : (affine ? dsv4_hc_pre<false, true, T> : dsv4_hc_pre<false, false, T>);
     ggml_cuda_kernel_launch(kernel, launch_params,
             (const T *) x->data, (const T *) weights->data, (T *) dst->data,
-            n_embd, hc, n_tokens,
+            n_embd, hc,
             nbx0 / sizeof(T), nbx1 / sizeof(T), nbx2 / sizeof(T),
             nbw0 / sizeof(T), nbw1 / sizeof(T), nbw2 / sizeof(T),
             nbd0 / sizeof(T), nbd1 / sizeof(T),
@@ -395,9 +387,9 @@ static void dsv4_hc_post_cuda(ggml_backend_cuda_context & ctx, ggml_tensor * dst
     const int64_t hc       = residual->ne[1];
 
     const int block_size = 256;
-    const int64_t nr = n_embd * hc * n_tokens;
+    GGML_ASSERT(n_tokens <= 65535); // grid size
     const dim3 block_dims(block_size, 1, 1);
-    const dim3 grid_dims((nr + block_size - 1) / block_size, 1, 1);
+    const dim3 grid_dims((n_embd + block_size - 1) / block_size, hc, n_tokens);
     const ggml_cuda_kernel_launch_params launch_params = ggml_cuda_kernel_launch_params(grid_dims, block_dims, 0, ctx.stream());
 
     auto kernel = comb ? (gated ? dsv4_hc_post<true,  true, T> : dsv4_hc_post<true,  false, T>)
@@ -405,7 +397,7 @@ static void dsv4_hc_post_cuda(ggml_backend_cuda_context & ctx, ggml_tensor * dst
     ggml_cuda_kernel_launch(kernel, launch_params,
             (const T *) x->data, (const T *) residual->data,
             (const T *) post->data, comb ? (const T *) comb->data : nullptr, (T *) dst->data,
-            n_embd, hc, n_tokens,
+            n_embd, hc,
             nbx0 / sizeof(T), nbx1 / sizeof(T),
             nbr0 / sizeof(T), nbr1 / sizeof(T), nbr2 / sizeof(T),
             nbp0 / sizeof(T), nbp1 / sizeof(T),
