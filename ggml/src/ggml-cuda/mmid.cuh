@@ -1,5 +1,7 @@
 #pragma once
 
+#include "common-context.cuh"
+
 #include <algorithm>
 
 struct ggml_cuda_mm_id_tile_spec {
@@ -28,3 +30,9 @@ void ggml_cuda_launch_mm_ids_helper(
         const int si1, const int sis1, const bool write_inverse,
         void * __restrict__ dst, const int nrows, const int64_t stride_channel_dst, const int64_t stride_col_dst, const ggml_type type_dst,
         cudaStream_t stream);
+
+// MUL_MAT_ID on a device that holds a slice of the experts (see GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT):
+// returns the ids mapped to the local experts in tmp (backed by buf), -1 for the experts of other devices.
+// Otherwise returns mm->src[2].
+const ggml_tensor * ggml_cuda_mmid_local_ids(
+        ggml_backend_cuda_context & ctx, const ggml_tensor * mm, ggml_cuda_pool_alloc<int32_t> & buf, ggml_tensor & tmp);

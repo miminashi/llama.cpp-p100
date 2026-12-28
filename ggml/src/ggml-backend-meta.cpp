@@ -636,6 +636,11 @@ static struct ggml_backend_meta_split_state ggml_backend_meta_get_split_state(
             GGML_ASSERT(split_states_equal(src_ss[0], src_ss[1]));
             return {assume_sync ? GGML_BACKEND_SPLIT_AXIS_MIRRORED : GGML_BACKEND_SPLIT_AXIS_PARTIAL, {0}, {1}, 1};
         }
+        // experts split across devices: each device gives zero rows for the experts it does not hold
+        if (tensor->op == GGML_OP_MUL_MAT_ID && src_ss[0].axis == GGML_BACKEND_SPLIT_AXIS_2 &&
+                src_ss[1].axis == GGML_BACKEND_SPLIT_AXIS_MIRRORED) {
+            return {assume_sync ? GGML_BACKEND_SPLIT_AXIS_MIRRORED : GGML_BACKEND_SPLIT_AXIS_PARTIAL, {0}, {1}, 1};
+        }
         if (src_ss[0].axis == src_ss[1].axis && src_ss[0].axis >= GGML_BACKEND_SPLIT_AXIS_2 &&
                 src_ss[0].axis < GGML_MAX_DIMS) {
             GGML_ASSERT(split_states_equal(src_ss[0], src_ss[1]));
@@ -1327,6 +1332,11 @@ static bool ggml_backend_meta_is_host_view(const struct ggml_tensor * tensor) {
     return ggml_is_view(tensor) && ggml_backend_buffer_is_host(tensor->view_src->buffer);
 }
 
+static bool ggml_backend_meta_is_expert_split_mmid(const struct ggml_tensor * tensor) {
+    return tensor->op == GGML_OP_MUL_MAT_ID && tensor->src[0]->buffer != nullptr && ggml_backend_buffer_is_meta(tensor->src[0]->buffer) &&
+        ggml_backend_meta_get_split_state(tensor->src[0], /*assume_sync =*/ true).axis == GGML_BACKEND_SPLIT_AXIS_2;
+}
+
 static struct ggml_backend_meta_split_state ggml_backend_meta_get_split_state(const struct ggml_tensor * tensor, bool assume_sync) {
     // [TAG_META_HOST_VIEWS]
     // TODO: technically, this check should not be needed if the backend scheduler correctly prevents assigning
@@ -1466,6 +1476,18 @@ static enum ggml_status ggml_backend_meta_buffer_init_tensor_impl(ggml_backend_m
             if (split_state.ne[j] == 0) {
                 simple_tensors[j]->flags &= ~GGML_TENSOR_FLAG_COMPUTE;
             }
+        }
+    }
+
+    // the device simple tensors of src0 hold the experts [offset, offset + ne[2])
+    if (ggml_backend_meta_is_expert_split_mmid(tensor)) {
+        const ggml_backend_meta_split_state ss0 = ggml_backend_meta_get_split_state(tensor->src[0], /*assume_sync =*/ true);
+        GGML_ASSERT(ss0.n_segments == 1 && ss0.nr[0] == 1);
+        int32_t offset = 0;
+        for (size_t j = 0; j < n_simple_bufs; j++) {
+            ggml_set_op_params_i32(simple_tensors[j], GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT,  1);
+            ggml_set_op_params_i32(simple_tensors[j], GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET, offset);
+            offset += ss0.ne[j];
         }
     }
 
@@ -2306,6 +2328,73 @@ static enum ggml_status ggml_backend_meta_graph_compute(ggml_backend_t backend, 
 
                 ggml_tensor * node = cgraph->nodes[id];
                 int32_t n_used = ggml_node_get_use_count(cgraph, id);
+
+                // Experts split across devices: the gate/up results are PARTIAL with zero rows for the experts of the other devices.
+                // The down projection reads only the rows of its own experts, so delay the AllReduce past it.
+                // If the pattern does not match, the AllReduce at node i is still correct.
+                if (ggml_backend_meta_is_expert_split_mmid(node)) {
+                    std::vector<int> masked = {id}; // node indices
+                    std::vector<int> n_seen = {0};
+                    auto find_masked = [&](const ggml_tensor * t) -> int {
+                        for (size_t k = 0; k < masked.size(); k++) {
+                            if (cgraph->nodes[masked[k]] == t) {
+                                return int(k);
+                            }
+                        }
+                        return -1;
+                    };
+                    int ie = id + 1;
+                    for (; ie < cgraph->n_nodes; ie++) {
+                        ggml_tensor * next = cgraph->nodes[ie];
+                        if (next->view_src != nullptr && next->view_src->op == GGML_OP_NONE && ggml_backend_buffer_is_host(next->view_src->buffer)) {
+                            continue;
+                        }
+                        bool uses_masked = false;
+                        for (int s = 0; s < GGML_MAX_SRC; s++) {
+                            const int k = next->src[s] == nullptr ? -1 : find_masked(next->src[s]);
+                            if (k >= 0) {
+                                uses_masked = true;
+                                n_seen[k]++;
+                            }
+                        }
+                        const bool is_mmid = ggml_backend_meta_is_expert_split_mmid(next);
+                        if (is_mmid && find_masked(next->src[1]) >= 0) {
+                            break; // down projection
+                        }
+                        if (is_mmid && !uses_masked) {
+                            masked.push_back(ie); // gate next to up
+                            n_seen.push_back(0);
+                            continue;
+                        }
+                        if (!uses_masked) {
+                            // an unrelated PARTIAL node needs its own AllReduce
+                            if (ggml_backend_meta_get_split_state(next, false).axis == GGML_BACKEND_SPLIT_AXIS_PARTIAL) {
+                                return i;
+                            }
+                            continue;
+                        }
+                        // ops that keep the expert slots apart
+                        const bool op_ok = next->op == GGML_OP_GLU || next->op == GGML_OP_UNARY || next->op == GGML_OP_MUL ||
+                            next->op == GGML_OP_SCALE || next->op == GGML_OP_VIEW;
+                        if (!op_ok) {
+                            return i;
+                        }
+                        masked.push_back(ie);
+                        n_seen.push_back(0);
+                    }
+                    if (ie >= cgraph->n_nodes) {
+                        return i;
+                    }
+                    for (size_t k = 0; k < masked.size(); k++) {
+                        if (n_seen[k] != ggml_node_get_use_count(cgraph, masked[k])) {
+                            return i;
+                        }
+                    }
+                    id     = ie;
+                    idr    = ie;
+                    node   = cgraph->nodes[id];
+                    n_used = ggml_node_get_use_count(cgraph, id);
+                }
 
                 // Skip MIRRORED nodes that don't consume node
                 auto skip_unrelated = [&]() {

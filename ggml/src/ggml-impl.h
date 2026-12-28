@@ -205,6 +205,10 @@ static float ggml_get_op_params_f32(const struct ggml_tensor * tensor, uint32_t 
 //   1 - hint
 //   2 - src0 precision
 //   3 - src1 precision
+//  14 - nonzero if the ids are global and src0 holds only the experts [offset, offset + src0->ne[2]) (set by the meta backend)
+//  15 - expert offset
+#define GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT  14
+#define GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET 15
 static void ggml_set_op_params_i32(struct ggml_tensor * tensor, uint32_t i, int32_t value) {
     assert(i < GGML_MAX_OP_PARAMS / sizeof(int32_t));
     ((int32_t *)(tensor->op_params))[i] = value;
