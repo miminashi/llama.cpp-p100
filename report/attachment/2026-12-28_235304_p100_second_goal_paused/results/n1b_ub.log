@@ -1,0 +1,18 @@
+n1b pp64 code n 65200 1150.5 t/s
+n1b pp64 prose n 65200 1178.3 t/s
+n1b g64 q4 69.21 t/s acc 0.7417 ms/cycle 35.62 prompt_n max 19 sum 68 prompt_ms 2196
+n1b rc=0 min clock 1328 maxT 73 VRAM 14883/14883/14883/14883
+n1u1024 pp32 code n 32400 1368.5 t/s
+n1u1024 pp32 prose n 32400 1423.1 t/s
+n1u1024 rc=0 min clock 1328 maxT 72 VRAM 15463/15463/15463/15463
+1.10.255.054 I slot print_timing: id  0 | task 19 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.10.258.370 I slot      release: id  0 | task 19 | stop processing: n_tokens = 32400, truncated = 0
+1.10.282.011 I srv    operator(): operator(): cleaning up before exit...
+n1u1344 pp32 code n 32400 1423.4 t/s
+n1u1344 pp32 prose n 32400 1479.8 t/s
+n1u1344 rc=0 min clock 1328 maxT 71 VRAM 15825/15825/15825/15825
+1.09.487.498 I slot print_timing: id  0 | task 15 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.09.490.390 I slot      release: id  0 | task 15 | stop processing: n_tokens = 32400, truncated = 0
+1.09.512.326 I srv    operator(): operator(): cleaning up before exit...
+
+[exited with code 0]

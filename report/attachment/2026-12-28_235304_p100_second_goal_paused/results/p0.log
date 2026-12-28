@@ -1,0 +1,29 @@
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 16269 MiB):
+ggml_cuda_init: driver 12.9, runtime 12.9
+  Device 0: Tesla P100-PCIE-16GB, compute capability 6.0, VMM: yes, VRAM: 16269 MiB
+Testing 2 devices
+
+Backend 1/2: CUDA0
+  Device description: Tesla P100-PCIE-16GB
+  Device memory: 16269 MB (16013 MB free)
+
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=4096,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  53649 runs -    20.23 us/run -  16.78 MFLOP/run - [1;34m829.45 GFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=4096,nb=3,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  27818 runs -    36.81 us/run -  50.33 MFLOP/run - [1;34m  1.37 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=4096,nb=512,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  600 runs -  1677.19 us/run -   8.59 GFLOP/run - [1;34m  5.12 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=8192,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  29810 runs -    34.79 us/run -  33.55 MFLOP/run - [1;34m964.35 GFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=8192,nb=3,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  19880 runs -    52.52 us/run - 100.66 MFLOP/run - [1;34m  1.92 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=8192,nb=512,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  312 runs -  3263.51 us/run -  17.18 GFLOP/run - [1;34m  5.26 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=16384,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                 22365 runs -    47.54 us/run -  67.11 MFLOP/run - [1;34m  1.41 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=16384,nb=3,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                 13419 runs -    76.06 us/run - 201.33 MFLOP/run - [1;34m  2.65 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=16384,nb=512,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                 156 runs -  6453.83 us/run -  34.36 GFLOP/run - [1;34m  5.32 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=32768,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                 14174 runs -    74.13 us/run - 134.22 MFLOP/run - [1;34m  1.81 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=32768,nb=3,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  7968 runs -   126.51 us/run - 402.65 MFLOP/run - [1;34m  3.18 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=32768,nb=512,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  78 runs - 12831.79 us/run -  68.72 GFLOP/run - [1;34m  5.36 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=65536,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  7833 runs -   134.03 us/run - 268.44 MFLOP/run - [1;34m  2.00 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=65536,nb=3,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  4500 runs -   227.22 us/run - 805.31 MFLOP/run - [1;34m  3.54 TFLOPS[0m
+  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=1,nr23=[4,1],kv=65536,nb=512,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=2051,q_head_padding=0,mask_heads=1,mask_padded=0):                  40 runs - 25602.75 us/run - 137.44 GFLOP/run - [1;34m  5.37 TFLOPS[0m
+  Backend CUDA0: [1;32mOK[0m
+Backend 2/2: CPU
+  Skipping
+2/2 backends passed
+[1;32mOK[0m
