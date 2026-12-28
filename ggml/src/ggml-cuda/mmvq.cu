@@ -5,6 +5,7 @@
 #include "common-fastdiv.cuh"
 #include "common-math.cuh"
 #include "mmvq.cuh"
+#include "mmvq-gp100.cuh"
 #include "convert.cuh"
 #include "quantize.cuh"
 #include "fusion.cuh"
@@ -1856,6 +1857,11 @@ void ggml_cuda_mul_mat_vec_q(
     GGML_ASSERT(        src1->type == GGML_TYPE_F32 || src1->type == GGML_TYPE_BF16);
     GGML_ASSERT(        dst->type  == GGML_TYPE_F32 || dst->type  == GGML_TYPE_BF16);
     GGML_ASSERT(!ids || ids->type  == GGML_TYPE_I32); // Optional, used for batched GGML_MUL_MAT_ID.
+
+    if (ggml_cuda_gp100_mmvq_supported(ggml_cuda_info().devices[ctx.device].cc, src0, src1, ids, dst, fusion)) {
+        ggml_cuda_gp100_mmvq(ctx, src0, src1, dst, fusion);
+        return;
+    }
 
     GGML_TENSOR_BINARY_OP_LOCALS;
 
