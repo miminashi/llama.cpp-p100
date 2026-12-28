@@ -1,0 +1,474 @@
+#include "mmid-nodp4a.cuh"
+#include "common-arch.cuh"
+#include "mmvq.cuh"
+
+#include <climits>
+#include <cstdlib>
+#include <cstring>
+
+// The slots (token, used expert) are sorted by expert on the device, and a table of tiles is made: up to 16 columns of one expert.
+// A block computes 512 rows of a tile. Every thread keeps the sums of 4 rows x 4, 8 or 16 columns in registers and dequantizes
+// its own weights, the columns are read from shared memory. A weight is read once per tile and a column value once per block.
+namespace mmid_nodp4a {
+
+constexpr int QK = 256;     // super-block
+constexpr int NT = 128;     // threads per block
+constexpr int NR = 4;       // rows per thread
+constexpr int BM = NT*NR;   // rows per block
+constexpr int NC = 16;      // columns per tile
+
+struct tile {
+    int32_t expert;
+    int32_t col;
+    int32_t ncol;
+    int32_t pad;
+};
+
+// perm: sorted position -> slot, inv: slot -> sorted position or -1, tiles[0].ncol: number of tiles
+static __global__ void plan(const int32_t * __restrict__ ids, const int64_t s0, const int64_t s1, const int ne0, const int ne1,
+                            const int offset, const int n_exp, int32_t * __restrict__ perm, int32_t * __restrict__ inv, tile * __restrict__ tiles) {
+    extern __shared__ int sh[];
+    int * count = sh;
+    int * pos   = sh + n_exp;
+
+    const int tid = threadIdx.x;
+    const int n = ne0*ne1;
+    for (int e = tid; e < n_exp; e += blockDim.x) {
+        count[e] = 0;
+    }
+    __syncthreads();
+    for (int s = tid; s < n; s += blockDim.x) {
+        const int gid = ids[(s / ne0)*s1 + (s % ne0)*s0];
+        const int e = gid - offset;
+        if (gid >= 0 && e >= 0 && e < n_exp) {
+            atomicAdd(&count[e], 1);
+        }
+    }
+    __syncthreads();
+    if (tid == 0) {
+        int col = 0;
+        int nt  = 0;
+        for (int e = 0; e < n_exp; e++) {
+            const int c = count[e];
+            pos[e] = col;
+            for (int i = 0; i < c; i += NC) {
+                tiles[1 + nt++] = { e, col + i, min(NC, c - i), 0 };
+            }
+            col += c;
+        }
+        tiles[0] = { 0, col, nt, 0 };
+    }
+    __syncthreads();
+    // the order in one expert is not fixed, the value of a column does not depend on it
+    for (int s = tid; s < n; s += blockDim.x) {
+        const int gid = ids[(s / ne0)*s1 + (s % ne0)*s0];
+        const int e = gid - offset;
+        int p = -1;
+        if (gid >= 0 && e >= 0 && e < n_exp) {
+            p = atomicAdd(&pos[e], 1);
+            perm[p] = s;
+        }
+        inv[s] = p;
+    }
+}
+
+// Q4_K / Q5_K scale and min of sub-block s (0..7) from the three 32-bit words of scales[12]
+static __device__ __forceinline__ void k4_scale_min(int s, uint32_t u0, uint32_t u1, uint32_t u2, float & sc, float & m) {
+    const int c = s >> 1;
+    const uint32_t d  = c < 2 ? (u0 & 0x3F3F3F3Fu) : ((u2 & 0x0F0F0F0Fu) | ((u0 >> 2) & 0x30303030u));
+    const uint32_t mm = c < 2 ? (u1 & 0x3F3F3F3Fu) : (((u2 >> 4) & 0x0F0F0F0Fu) | ((u1 >> 2) & 0x30303030u));
+    const int b = 16*(c & 1) + 8*(s & 1);
+    sc = (float) ((d >> b) & 0xFF);
+    m  = (float) ((mm >> b) & 0xFF);
+}
+
+// H bytes per row and step: the weights 64*j + v + (0..H-1) from the low and 64*j + 32 + v + (0..H-1) from the high nibbles
+struct q4_K {
+    static constexpr int bytes = 144;
+    static constexpr int H     = 32;
+    static constexpr int QB    = 4;
+};
+struct q5_K {
+    static constexpr int bytes = 176;
+    static constexpr int H     = 16;
+    static constexpr int QB    = 5;
+};
+
+struct args {
+    const uint8_t * W;        // experts
+    int64_t         nbw1;
+    int64_t         nbw2;
+    const char    * X;        // columns, sorted if perm == nullptr
+    int64_t         nbx1;
+    int64_t         nbx2;
+    int             nex1;
+    const int32_t * perm;
+    int             neu;
+    const float   * G;        // sorted gate rows for SWIGLU, or nullptr
+    char          * D;        // sorted if nbd1 == 0
+    int64_t         nbd1;
+    int64_t         nbd2;
+    int             M;
+    int             K;
+};
+
+template <typename T, int C>
+static __device__ __forceinline__ void run(const args & a, const tile & tl, const int m0, float4 * Xs) {
+    constexpr int H  = T::H;
+    constexpr int NW = H/4;     // quant words per row and step
+    constexpr int NX = 2*H*C/4; // float4 per step
+    constexpr int XT = (NX + NT - 1)/NT;
+    const int tid = threadIdx.x;
+
+    const uint8_t * Wr[NR];
+#pragma unroll
+    for (int r = 0; r < NR; r++) {
+        Wr[r] = a.W + tl.expert*a.nbw2 + (int64_t) min(m0 + tid*NR + r, a.M - 1)*a.nbw1;
+    }
+
+    const float * Xc[XT];
+#pragma unroll
+    for (int i = 0; i < XT; i++) {
+        const int c = (tid + i*NT) % C;
+        const int p = tl.col + min(c, tl.ncol - 1);
+        if (a.perm != nullptr) {
+            const int s = a.perm[p];
+            Xc[i] = (const float *) (a.X + (s / a.neu)*a.nbx2 + ((s % a.neu) % a.nex1)*a.nbx1);
+        } else {
+            Xc[i] = (const float *) (a.X + p*a.nbx1);
+        }
+    }
+
+    float acc[NR][C];
+#pragma unroll
+    for (int r = 0; r < NR; r++) {
+#pragma unroll
+        for (int c = 0; c < C; c++) {
+            acc[r][c] = 0.0f;
+        }
+    }
+
+    uint4 hd[NR];
+    const int nstep = a.K/(2*H);
+    for (int t = 0; t < nstep; t++) {
+        const int sb = t/(QK/(2*H));
+        const int ts = t%(QK/(2*H));
+        const int j  = ts/(32/H);
+        const int v  = (ts%(32/H))*H;
+
+        uint32_t q[NR][NW];
+        uint32_t h[NR][T::QB == 5 ? NW : 1];
+#pragma unroll
+        for (int r = 0; r < NR; r++) {
+            const uint8_t * b = Wr[r] + (int64_t) sb*T::bytes;
+            if (ts == 0) {
+                hd[r] = __ldg((const uint4 *) b);
+            }
+#pragma unroll
+            for (int i = 0; i < NW/4; i++) {
+                const uint4 w = __ldg((const uint4 *) (b + T::bytes - 128 + 32*j + v) + i);
+                q[r][4*i] = w.x; q[r][4*i + 1] = w.y; q[r][4*i + 2] = w.z; q[r][4*i + 3] = w.w;
+                if constexpr (T::QB == 5) {
+                    const uint4 g = __ldg((const uint4 *) (b + 16 + v) + i);
+                    h[r][4*i] = g.x >> (2*j); h[r][4*i + 1] = g.y >> (2*j); h[r][4*i + 2] = g.z >> (2*j); h[r][4*i + 3] = g.w >> (2*j);
+                }
+            }
+        }
+
+        float4 x[XT];
+#pragma unroll
+        for (int i = 0; i < XT; i++) {
+            const int kk = ((tid + i*NT)/C)*4;
+            if (kk < 2*H) {
+                x[i] = __ldg((const float4 *) (Xc[i] + sb*QK + 64*j + v + (kk < H ? kk : 32 + kk - H)));
+            }
+        }
+        __syncthreads();
+        // Xs: C consecutive floats per weight index
+#pragma unroll
+        for (int i = 0; i < XT; i++) {
+            const int c = (tid + i*NT)%C, kk = ((tid + i*NT)/C)*4;
+            if (kk < 2*H) {
+                float * p = (float *) Xs + c;
+                p[(kk + 0)*C] = x[i].x; p[(kk + 1)*C] = x[i].y; p[(kk + 2)*C] = x[i].z; p[(kk + 3)*C] = x[i].w;
+            }
+        }
+        __syncthreads();
+
+        // the quant goes to the top mantissa bits of a float in [1, 2), which saves the integer to float conversion
+        float d1[NR], c1[NR], d2[NR], c2[NR];
+        constexpr float QS = 1 << T::QB;
+#pragma unroll
+        for (int r = 0; r < NR; r++) {
+            float sc, m;
+            const float2 dm = __half22float2(*(const __half2 *) &hd[r].x);
+            k4_scale_min(2*j,     hd[r].y, hd[r].z, hd[r].w, sc, m); d1[r] = dm.x*sc*QS; c1[r] = -d1[r] - dm.y*m;
+            k4_scale_min(2*j + 1, hd[r].y, hd[r].z, hd[r].w, sc, m); d2[r] = dm.x*sc*QS; c2[r] = -d2[r] - dm.y*m;
+        }
+
+        const float4 * xp = Xs;
+        for (int i = 0; i < NW; i++) {
+#pragma unroll
+            for (int b = 0; b < 4; b++) {
+#pragma unroll
+                for (int n = 0; n < 2; n++) {
+                    float w[NR];
+#pragma unroll
+                    for (int r = 0; r < NR; r++) {
+                        const int sq = 8*b + 4*n; // first bit of the nibble
+                        uint32_t u = 0x3F800000u;
+                        if constexpr (T::QB == 4) {
+                            u |= (sq <= 19 ? q[r][0] << (sq <= 19 ? 19 - sq : 0) : q[r][0] >> (sq <= 19 ? 0 : sq - 19)) & 0x00780000u;
+                        } else {
+                            u |= (sq <= 18 ? q[r][0] << (sq <= 18 ? 18 - sq : 0) : q[r][0] >> (sq <= 18 ? 0 : sq - 18)) & 0x003C0000u;
+                            const int sh = 8*b + n;
+                            u |= (sh <= 22 ? h[r][0] << (sh <= 22 ? 22 - sh : 0) : h[r][0] >> (sh <= 22 ? 0 : sh - 22)) & 0x00400000u;
+                        }
+                        const float f = __uint_as_float(u);
+                        w[r] = n == 0 ? fmaf(d1[r], f, c1[r]) : fmaf(d2[r], f, c2[r]);
+                    }
+#pragma unroll
+                    for (int c4 = 0; c4 < C/4; c4++) {
+                        const float4 xv = xp[(b + n*H)*(C/4) + c4];
+#pragma unroll
+                        for (int r = 0; r < NR; r++) {
+                            acc[r][4*c4 + 0] = fmaf(w[r], xv.x, acc[r][4*c4 + 0]);
+                            acc[r][4*c4 + 1] = fmaf(w[r], xv.y, acc[r][4*c4 + 1]);
+                            acc[r][4*c4 + 2] = fmaf(w[r], xv.z, acc[r][4*c4 + 2]);
+                            acc[r][4*c4 + 3] = fmaf(w[r], xv.w, acc[r][4*c4 + 3]);
+                        }
+                    }
+                }
+            }
+            xp += C;
+            // next word, a loop index into the register array would put it in local memory
+#pragma unroll
+            for (int r = 0; r < NR; r++) {
+#pragma unroll
+                for (int l = 0; l + 1 < NW; l++) {
+                    q[r][l] = q[r][l + 1];
+                    if constexpr (T::QB == 5) {
+                        h[r][l] = h[r][l + 1];
+                    }
+                }
+            }
+        }
+    }
+
+#pragma unroll
+    for (int c = 0; c < C; c++) {
+        if (c >= tl.ncol) {
+            break;
+        }
+        const int p = tl.col + c;
+        float * out;
+        if (a.nbd1 == 0) {
+            out = (float *) a.D + (int64_t) p*a.M;
+        } else {
+            const int s = a.perm[p];
+            out = (float *) (a.D + (s / a.neu)*a.nbd2 + (s % a.neu)*a.nbd1);
+        }
+#pragma unroll
+        for (int r = 0; r < NR; r++) {
+            const int m = m0 + tid*NR + r;
+            if (m < a.M) {
+                float y = acc[r][c];
+                if (a.G != nullptr) {
+                    const float g = a.G[(int64_t) p*a.M + m];
+                    y *= g / (1.0f + expf(-g));
+                }
+                out[m] = y;
+            }
+        }
+    }
+}
+
+template <typename T>
+static __global__ void __launch_bounds__(NT) mm(const args a, const tile * __restrict__ tiles) {
+    if ((int) blockIdx.y >= tiles[0].ncol) {
+        return;
+    }
+    __shared__ float4 Xs[2*T::H*NC/4];
+    const tile tl = tiles[1 + blockIdx.y];
+    const int  m0 = blockIdx.x*BM;
+    if (tl.ncol > 8) {
+        run<T, 16>(a, tl, m0, Xs);
+    } else if (tl.ncol > 4) {
+        run<T, 8>(a, tl, m0, Xs);
+    } else {
+        run<T, 4>(a, tl, m0, Xs);
+    }
+}
+
+// zero the rows of the slots without a local expert
+static __global__ void zero_skipped(char * __restrict__ D, const int64_t nb1, const int64_t nb2, const int neu, const int M,
+                                    const int32_t * __restrict__ inv) {
+    const int s = blockIdx.x;
+    if (inv[s] >= 0) {
+        return;
+    }
+    float * d = (float *) (D + (s / neu)*nb2 + (s % neu)*nb1);
+    for (int m = threadIdx.x; m < M; m += blockDim.x) {
+        d[m] = 0.0f;
+    }
+}
+
+// D[t][m] = sum over the slots of token t, in the order of the slots, of the sorted row times its weight
+static __global__ void reduce(const float * __restrict__ S, const float * __restrict__ w, const int32_t * __restrict__ inv,
+                              float * __restrict__ D, const int M, const int neu) {
+    const int64_t t = blockIdx.x;
+    const int     m = blockIdx.y*blockDim.x + threadIdx.x;
+    if (m >= M) {
+        return;
+    }
+    float sum = 0.0f;
+    for (int i = 0; i < neu; i++) {
+        const int p = inv[t*neu + i];
+        if (p >= 0) {
+            sum += S[(int64_t) p*M + m]*w[t*neu + i];
+        }
+    }
+    D[t*M + m] = sum;
+}
+
+static int type_id(const ggml_tensor * t) {
+    return t->type == GGML_TYPE_Q4_K ? 0 : t->type == GGML_TYPE_Q5_K ? 1 : -1;
+}
+
+static void launch(const int type, const args & a, const tile * tiles, const int max_tiles, cudaStream_t stream) {
+    const dim3 grid((a.M + BM - 1)/BM, max_tiles);
+    if (type == 0) {
+        mm<q4_K><<<grid, NT, 0, stream>>>(a, tiles);
+    } else {
+        mm<q5_K><<<grid, NT, 0, stream>>>(a, tiles);
+    }
+    CUDA_CHECK(cudaGetLastError());
+}
+
+struct plan_bufs {
+    ggml_cuda_pool_alloc<int32_t> perm;
+    ggml_cuda_pool_alloc<int32_t> inv;
+    ggml_cuda_pool_alloc<tile>    tiles;
+    int                           max_tiles;
+
+    plan_bufs(ggml_backend_cuda_context & ctx, const ggml_tensor * mm) {
+        const ggml_tensor * ids = mm->src[2];
+        const int n_exp = mm->src[0]->ne[2];
+        const int n     = ids->ne[0]*ids->ne[1];
+        max_tiles = n/NC + n_exp;
+        perm.alloc(ctx.pool(), n);
+        inv.alloc(ctx.pool(), n);
+        tiles.alloc(ctx.pool(), 1 + max_tiles);
+        const int offset = ggml_get_op_params_i32(mm, GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT) != 0 ?
+            ggml_get_op_params_i32(mm, GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET) : 0;
+        plan<<<1, 256, 2*n_exp*sizeof(int), ctx.stream()>>>((const int32_t *) ids->data, ids->nb[0]/sizeof(int32_t),
+            ids->nb[1]/sizeof(int32_t), ids->ne[0], ids->ne[1], offset, n_exp, perm.get(), inv.get(), tiles.get());
+        CUDA_CHECK(cudaGetLastError());
+    }
+};
+
+static args make_args(const ggml_tensor * mm, const plan_bufs & p) {
+    const ggml_tensor * src0 = mm->src[0];
+    const ggml_tensor * src1 = mm->src[1];
+    args a = {};
+    a.W    = (const uint8_t *) src0->data;
+    a.nbw1 = src0->nb[1];
+    a.nbw2 = src0->nb[2];
+    a.X    = (const char *) src1->data;
+    a.nbx1 = src1->nb[1];
+    a.nbx2 = src1->nb[2];
+    a.nex1 = src1->ne[1];
+    a.perm = p.perm.ptr;
+    a.neu  = mm->src[2]->ne[0];
+    a.D    = (char *) mm->data;
+    a.nbd1 = mm->nb[1];
+    a.nbd2 = mm->nb[2];
+    a.M    = src0->ne[1];
+    a.K    = src0->ne[0];
+    return a;
+}
+
+} // namespace mmid_nodp4a
+
+bool ggml_cuda_mul_mat_id_nodp4a_ok(const ggml_tensor * dst, const int cc) {
+    static const bool enabled = getenv("GGML_CUDA_MMID_BATCH") == nullptr || atoi(getenv("GGML_CUDA_MMID_BATCH")) != 0;
+    const ggml_tensor * src0 = dst->src[0];
+    const ggml_tensor * src1 = dst->src[1];
+    const ggml_tensor * ids  = dst->src[2];
+    return enabled && GGML_CUDA_CC_IS_NVIDIA(cc) && cc < GGML_CUDA_CC_DP4A && mmid_nodp4a::type_id(src0) >= 0 &&
+        ggml_get_src_scale(dst, 0) == nullptr && src1->type == GGML_TYPE_F32 && dst->type == GGML_TYPE_F32 && ids->type == GGML_TYPE_I32 &&
+        dst->ne[2] > MMVQ_MAX_BATCH_SIZE && src0->ne[0] % mmid_nodp4a::QK == 0 && src0->ne[1] <= INT_MAX/2 && src0->ne[2] <= 2048 &&
+        src0->ne[3] == 1 && src1->ne[3] == 1 && ids->ne[2] == 1 && ids->ne[3] == 1 && ids->ne[0]*ids->ne[1]/mmid_nodp4a::NC + src0->ne[2] <= 65535 && // grid size
+        src0->nb[0] == ggml_type_size(src0->type) && src1->nb[0] == sizeof(float) && dst->nb[0] == sizeof(float) &&
+        src0->nb[1] % 16 == 0 && src0->nb[2] % 16 == 0 && src1->nb[1] % 16 == 0 && src1->nb[2] % 16 == 0;
+}
+
+static bool ggml_cuda_mmid_aligned(const ggml_tensor * mm) {
+    return (uintptr_t) mm->src[0]->data % 16 == 0 && (uintptr_t) mm->src[1]->data % 16 == 0;
+}
+
+void ggml_cuda_mul_mat_id_nodp4a(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
+    using namespace mmid_nodp4a;
+    GGML_ASSERT(ggml_cuda_mmid_aligned(dst));
+    plan_bufs p(ctx, dst);
+    const args a = make_args(dst, p);
+    zero_skipped<<<dst->ne[1]*dst->ne[2], 128, 0, ctx.stream()>>>(a.D, a.nbd1, a.nbd2, a.neu, a.M, p.inv.get());
+    launch(type_id(dst->src[0]), a, p.tiles.get(), p.max_tiles, ctx.stream());
+}
+
+bool ggml_cuda_moe_nodp4a_ok(const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * glu, const ggml_tensor * down,
+                             const ggml_tensor * weights, const ggml_tensor * dst, const int cc) {
+    for (const ggml_tensor * mm : { up, gate, down }) {
+        if (!ggml_cuda_mul_mat_id_nodp4a_ok(mm, cc) || !ggml_cuda_mmid_aligned(mm) || mm->src[2] != up->src[2] ||
+                memcmp(mm->op_params, up->op_params, sizeof(up->op_params)) != 0) {
+            return false;
+        }
+    }
+    auto overlap = [](const ggml_tensor * a, const ggml_tensor * b) {
+        return (const char *) a->data < (const char *) b->data + ggml_nbytes(b) && (const char *) b->data < (const char *) a->data + ggml_nbytes(a);
+    };
+    return ggml_get_glu_op(glu) == GGML_GLU_OP_SWIGLU && ggml_get_op_params_i32(glu, 1) == 0 && glu->src[0] == gate && glu->src[1] == up &&
+        up->src[1] == gate->src[1] && down->src[1] == glu && ggml_are_same_shape(up->src[0], gate->src[0]) &&
+        down->src[0]->ne[2] == up->src[0]->ne[2] && ggml_is_contiguous(down) && ggml_is_contiguous(dst) && ggml_is_contiguous(weights) &&
+        !overlap(dst, weights) && !overlap(down, weights) && !overlap(down, up->src[2]);
+}
+
+void ggml_cuda_moe_nodp4a(ggml_backend_cuda_context & ctx, const ggml_tensor * up, const ggml_tensor * gate,
+                          const ggml_tensor * down, const ggml_tensor * weights, ggml_tensor * dst) {
+    using namespace mmid_nodp4a;
+    cudaStream_t stream = ctx.stream();
+    plan_bufs p(ctx, up);
+
+    // the sorted rows of the elided nodes are in pool buffers: the graph allocator may give the memory of an input to an elided node
+    ggml_cuda_pool_alloc<float> buf_g(ctx.pool(), ggml_nelements(gate));
+    ggml_cuda_pool_alloc<float> buf_h(ctx.pool(), ggml_nelements(up));
+    ggml_cuda_pool_alloc<float> buf_d(ctx.pool());
+
+    args a = make_args(gate, p);
+    a.D    = (char *) buf_g.get();
+    a.nbd1 = 0;
+    launch(type_id(gate->src[0]), a, p.tiles.get(), p.max_tiles, stream);
+
+    a      = make_args(up, p);
+    a.D    = (char *) buf_h.get();
+    a.nbd1 = 0;
+    a.G    = buf_g.get();
+    launch(type_id(up->src[0]), a, p.tiles.get(), p.max_tiles, stream);
+
+    // down is not read by a later node and its memory is free of the other inputs, but dst can share it
+    const bool shared = (const char *) dst->data < (const char *) down->data + ggml_nbytes(down) &&
+                        (const char *) down->data < (const char *) dst->data + ggml_nbytes(dst);
+    float * sorted = shared ? buf_d.alloc(ggml_nelements(down)) : (float *) down->data;
+
+    a      = make_args(down, p);
+    a.X    = (const char *) buf_h.get();
+    a.nbx1 = up->src[0]->ne[1]*sizeof(float);
+    a.perm = nullptr;
+    a.D    = (char *) sorted;
+    a.nbd1 = 0;
+    launch(type_id(down->src[0]), a, p.tiles.get(), p.max_tiles, stream);
+
+    const dim3 grid(dst->ne[1], (a.M + 255)/256);
+    reduce<<<grid, 256, 0, stream>>>(sorted, (const float *) weights->data, p.inv.get(), (float *) dst->data, a.M, a.neu);
+    CUDA_CHECK(cudaGetLastError());
+}

@@ -9,6 +9,7 @@
 #include "inkling2.cuh"
 #include "mm.cuh"
 #include "mmid.cuh"
+#include "mmid-nodp4a.cuh"
 #include "mmq-few.cuh"
 #include "mmvf.cuh"
 #include "mmvq.cuh"
@@ -2179,6 +2180,39 @@ static int ggml_cuda_try_fuse_mul_mat_vec_q_group(ggml_backend_cuda_context * cu
     return n - 1;
 }
 
+// up, gate, SWIGLU, down and the weighted sum of the routed experts in a batch, on GPUs without __dp4a
+static int ggml_cuda_try_fuse_moe_nodp4a(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, int i) {
+    if (i + 4 >= cgraph->n_nodes || cgraph->nodes[i]->op != GGML_OP_MUL_MAT_ID || cgraph->nodes[i + 1]->op != GGML_OP_MUL_MAT_ID ||
+            cgraph->nodes[i + 2]->op != GGML_OP_GLU || cgraph->nodes[i + 3]->op != GGML_OP_MUL_MAT_ID) {
+        return 0;
+    }
+    ggml_cuda_moe_weighted_reduction_match match;
+    if (!ggml_cuda_match_moe_weighted_reduction(cgraph, i + 4, match) || match.expert_scale != nullptr || match.experts != cgraph->nodes[i + 3]) {
+        return 0;
+    }
+    const ggml_tensor * glu  = cgraph->nodes[i + 2];
+    const ggml_tensor * gate = glu->src[0];
+    const ggml_tensor * up   = glu->src[1];
+    if ((up != cgraph->nodes[i] || gate != cgraph->nodes[i + 1]) && (up != cgraph->nodes[i + 1] || gate != cgraph->nodes[i])) {
+        return 0;
+    }
+    const int n = 4 + match.node_count;
+    if (n >= 32) { // limit of ggml_can_fuse_subgraph
+        return 0;
+    }
+    std::vector<ggml_op> ops;
+    for (int j = i; j < i + n; ++j) {
+        ops.push_back(cgraph->nodes[j]->op);
+    }
+    const int output_idx = i + n - 1;
+    if (!ggml_can_fuse_subgraph(cgraph, i, n, ops.data(), &output_idx, 1) ||
+            !ggml_cuda_moe_nodp4a_ok(up, gate, glu, match.experts, match.weights, match.dst, ggml_cuda_info().devices[cuda_ctx->device].cc)) {
+        return 0;
+    }
+    ggml_cuda_moe_nodp4a(*cuda_ctx, up, gate, match.experts, match.weights, match.dst);
+    return n - 1;
+}
+
 // try and fuse nodes and return the number of nodes to skip
 int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, int i) {
     if (int n = ggml_cuda_try_fuse_inkling2(cuda_ctx, cgraph, i)) {
@@ -2228,6 +2262,12 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
             const ggml_tensor * ids = ggml_cuda_mmid_local_ids(*cuda_ctx, up, ids_local_buf, ids_local);
             ggml_cuda_mul_mat_vec_q(*cuda_ctx, up->src[0], up->src[1], ids, routed, &fusion);
             return 5;
+        }
+    }
+
+    if (node->op == GGML_OP_MUL_MAT_ID) {
+        if (int n = ggml_cuda_try_fuse_moe_nodp4a(cuda_ctx, cgraph, i)) {
+            return n;
         }
     }
 

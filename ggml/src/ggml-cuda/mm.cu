@@ -7,6 +7,7 @@
 #include "fwht.cuh"
 #include "getrows.cuh"
 #include "mmid.cuh"
+#include "mmid-nodp4a.cuh"
 #include "mmq-few.cuh"
 #include "mmvf.cuh"
 #include "mmvq.cuh"
@@ -594,6 +595,10 @@ bool ggml_cuda_mul_mat_id_needs_sync(const ggml_tensor * dst, const int cc) {
         return true;
     }
 
+    if (ggml_cuda_mul_mat_id_nodp4a_ok(dst, cc)) {
+        return false;
+    }
+
     if (dst->ne[2] <= MMVQ_MAX_BATCH_SIZE) {
         if (ggml_is_quantized(src0->type)) {
             if (dst->ne[2] <= get_mmvq_mmid_max_batch(src0->type, cc)) {
@@ -623,6 +628,11 @@ bool ggml_cuda_mul_mat_id_needs_sync(const ggml_tensor * dst, const int cc) {
 static bool ggml_cuda_mul_mat_id(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
     const ggml_tensor * src0 = dst->src[0];
     const ggml_tensor * src1 = dst->src[1];
+
+    if (ggml_cuda_mul_mat_id_nodp4a_ok(dst, ggml_cuda_info().devices[ctx.device].cc)) {
+        ggml_cuda_mul_mat_id_nodp4a(ctx, dst);
+        return false;
+    }
 
     ggml_cuda_pool_alloc<int32_t> ids_local_buf;
     ggml_tensor ids_local;
