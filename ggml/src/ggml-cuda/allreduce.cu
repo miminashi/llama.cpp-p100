@@ -971,6 +971,8 @@ bool ggml_cuda_ar_allreduce(
 
 static constexpr int GGML_CUDA_AR_FLAT_BLOCKS  = 4;
 static constexpr int GGML_CUDA_AR_FLAT_THREADS = 256;
+// polls of a peer flag before the wait gives up (several seconds, each poll is a PCIe read)
+static constexpr int GGML_CUDA_AR_FLAT_MAX_POLLS = 1 << 24;
 
 struct ggml_cuda_ar_flat {
     int    n_devices;
@@ -978,12 +980,13 @@ struct ggml_cuda_ar_flat {
     size_t max_elems;
 
     ggml_cuda_ar_host_mapping data;
-    ggml_cuda_ar_host_mapping flags;
+    ggml_cuda_ar_host_mapping flags; // the arrival flags, then the error word (1 + rank of a GPU that gave up)
+    size_t err_offset;
     int * counters[GGML_CUDA_MAX_DEVICES]; // device memory: [0] = last token, [1] = finished blocks
 };
 
 static __global__ void ggml_cuda_ar_flat_kernel(
-        float * data, float * host_data, int * host_flags, int * counters,
+        float * data, float * host_data, int * host_flags, int * host_err, int * counters,
         const int n_devices, const int rank, const int count, const int max_elems, const bool active) {
     constexpr int ARRIVAL_INTS = (int)(GGML_CUDA_AR_ARRIVAL_STRIDE / sizeof(int));
 
@@ -1013,10 +1016,22 @@ static __global__ void ggml_cuda_ar_flat_kernel(
         __threadfence_system();
     }
     if (threadIdx.x < n_devices) {
+        int n_polls = 0;
         while (ggml_cuda_ar_signal_get(flags + threadIdx.x * ARRIVAL_INTS) != token) {
 #if !defined(GGML_USE_HIP) && __CUDA_ARCH__ >= GGML_CUDA_CC_VOLTA
             __nanosleep(100);
 #endif // !defined(GGML_USE_HIP) && __CUDA_ARCH__ >= GGML_CUDA_CC_VOLTA
+            // stop if a peer does not arrive or another GPU already gave up, the host aborts at the next call
+            if ((++n_polls & 1023) == 0) {
+                if (*(volatile int *) host_err != 0) {
+                    break;
+                }
+                if (n_polls >= GGML_CUDA_AR_FLAT_MAX_POLLS) {
+                    *(volatile int *) host_err = rank + 1;
+                    __threadfence_system();
+                    break;
+                }
+            }
         }
     }
     __syncthreads();
@@ -1055,7 +1070,8 @@ ggml_cuda_ar_flat * ggml_cuda_ar_flat_init(const int * devices, size_t n_devices
     }
 
     const size_t data_bytes = (size_t) 2 * n_devices * f->max_elems * sizeof(float);
-    const size_t flag_bytes = (size_t) 2 * GGML_CUDA_AR_FLAT_BLOCKS * n_devices * GGML_CUDA_AR_ARRIVAL_STRIDE;
+    f->err_offset = (size_t) 2 * GGML_CUDA_AR_FLAT_BLOCKS * n_devices * GGML_CUDA_AR_ARRIVAL_STRIDE;
+    const size_t flag_bytes = f->err_offset + GGML_CUDA_AR_ARRIVAL_STRIDE;
     ggml_cuda_set_device(f->devices[0]);
     if (f->data.alloc(data_bytes) != cudaSuccess || f->flags.alloc(flag_bytes) != cudaSuccess) {
         GGML_LOG_ERROR("%s: pinned host alloc failed\n", __func__);
@@ -1098,6 +1114,11 @@ bool ggml_cuda_ar_flat_allreduce(
         ggml_cuda_ar_flat     * f,
         ggml_backend_t        * backends,
         ggml_tensor           ** tensors) {
+    const int err = *(volatile int *) ((char *) f->flags.host + f->err_offset);
+    if (err != 0) {
+        GGML_ABORT("flat AllReduce: GPU %d waited too long for the other GPUs, a device failed or hangs", f->devices[err - 1]);
+    }
+
     const int64_t ne = ggml_nelements(tensors[0]);
     if (ne <= 0 || (size_t) ne > f->max_elems) {
         return false;
@@ -1117,7 +1138,7 @@ bool ggml_cuda_ar_flat_allreduce(
         const bool active = (tensors[i]->flags & GGML_TENSOR_FLAG_COMPUTE) != 0;
         ggml_cuda_ar_flat_kernel<<<n_blocks, GGML_CUDA_AR_FLAT_THREADS, 0, cuda_ctx->stream()>>>(
             static_cast<float *>(tensors[i]->data), reinterpret_cast<float *>(f->data.dev),
-            reinterpret_cast<int *>(f->flags.dev), f->counters[i],
+            reinterpret_cast<int *>(f->flags.dev), reinterpret_cast<int *>((char *) f->flags.dev + f->err_offset), f->counters[i],
             f->n_devices, i, (int) ne, (int) f->max_elems, active);
         CUDA_CHECK(cudaGetLastError());
     }

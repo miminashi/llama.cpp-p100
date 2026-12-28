@@ -430,11 +430,17 @@ static bool ggml_backend_cpu_device_supports_op(ggml_backend_dev_t dev, const st
         return true;
     }
 
+    // the expert split is done only in the generic MUL_MAT_ID
+    const bool expert_split = op->op == GGML_OP_MUL_MAT_ID && ggml_get_op_params_i32(op, GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT) != 0;
+
     // check extra buffer types
     // note: only the first sources are checked for extra buffer types to reduce overhead, increase if necessary
     for (int i = 0; i < 4; i++) {
         if (op->src[i] && op->src[i]->buffer &&
             ggml_backend_cpu_is_extra_buffer_type(op->src[i]->buffer->buft)) {
+            if (expert_split) {
+                return false;
+            }
             auto * buf_extra = (ggml::cpu::extra_buffer_type *) op->src[i]->buffer->buft->context;
             return buf_extra->supports_op(dev, op);
         }

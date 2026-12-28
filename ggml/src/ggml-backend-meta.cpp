@@ -1485,6 +1485,14 @@ static enum ggml_status ggml_backend_meta_buffer_init_tensor_impl(ggml_backend_m
         GGML_ASSERT(ss0.n_segments == 1 && ss0.nr[0] == 1);
         int32_t offset = 0;
         for (size_t j = 0; j < n_simple_bufs; j++) {
+            // only these backends read the expert split op params, the others would use wrong experts
+            const ggml_tensor * src0_j = ggml_backend_meta_buffer_simple_tensor(tensor->src[0], j);
+            const ggml_backend_dev_t dev = src0_j->buffer ? ggml_backend_buft_get_device(ggml_backend_buffer_get_type(src0_j->buffer)) : nullptr;
+            const std::string reg_name = dev ? ggml_backend_reg_name(ggml_backend_dev_backend_reg(dev)) : "";
+            if (dev && reg_name != "CUDA" && reg_name != "ROCm" && reg_name != "MUSA" && reg_name != "CPU") {
+                GGML_ABORT("%s: expert split of %s is not supported by backend %s, unset LLAMA_SPLIT_EXPERTS",
+                    __func__, tensor->src[0]->name, reg_name.c_str());
+            }
             ggml_set_op_params_i32(simple_tensors[j], GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT,  1);
             ggml_set_op_params_i32(simple_tensors[j], GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET, offset);
             offset += ss0.ne[j];

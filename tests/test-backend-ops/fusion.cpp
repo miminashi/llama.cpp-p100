@@ -4128,6 +4128,25 @@ struct test_mul_mat_fusion : public test_case {
     }
 };
 
+struct test_mul_mat_fusion_expert_split : public test_mul_mat_fusion {
+    const int32_t offset;
+
+    std::string vars() override {
+        return test_mul_mat_fusion::vars() + "," + VAR_TO_STR(offset);
+    }
+
+    test_mul_mat_fusion_expert_split(ggml_type type, ggml_glu_op op, int64_t m, bool with_gate, int32_t offset)
+        : test_mul_mat_fusion(type, op, m, 32, 256, true, 16, 8, false, false, with_gate, false, {1, 1}, true), offset(offset) {}
+
+    using test_mul_mat_fusion::build_graph;
+
+    ggml_tensor * build_graph(ggml_context * ctx, ggml_context * ctx_weights) override {
+        ggml_tensor * out = test_mul_mat_fusion::build_graph(ctx, ctx_weights);
+        set_mul_mat_id_expert_split(ctx, offset);
+        return out;
+    }
+};
+
 // Fused gate/up/GLU with GGML_PREC_Q8 on src1, e.g. a W4A16 NVFP4 checkpoint (W4A8, see test_mul_mat_w4a8)
 struct test_mul_mat_fusion_w4a8 : public test_mul_mat_fusion {
     using test_mul_mat_fusion::test_mul_mat_fusion;
@@ -4858,6 +4877,14 @@ void add_eval_cases_fusion(std::vector<std::unique_ptr<test_case>> & test_cases)
     // BF16 mat-vec with short rows and a fused bias (CUDA: one warp per row)
     test_cases.emplace_back(new test_mul_mat_fusion(GGML_TYPE_BF16, GGML_GLU_OP_SWIGLU, 1, 1003, 256,
         false, 1, 1, false, true, false, false, {1, 1}));
+
+    for (ggml_type type : {GGML_TYPE_F32, GGML_TYPE_F16, GGML_TYPE_BF16, GGML_TYPE_Q4_0, GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, GGML_TYPE_Q8_0}) {
+        for (bool with_gate : {false, true}) {
+            for (int64_t m : {1, 2, 8, 16, 33}) {
+                test_cases.emplace_back(new test_mul_mat_fusion_expert_split(type, GGML_GLU_OP_SWIGLU, m, with_gate, 5));
+            }
+        }
+    }
 
     for (ggml_type type : base_types) {
         for (bool with_gate : {false, true}) {
