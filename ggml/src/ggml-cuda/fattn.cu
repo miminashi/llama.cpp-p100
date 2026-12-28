@@ -382,8 +382,10 @@ bool ggml_cuda_flash_attn_ext_tile_shall_use_sparse(const int cc, const ggml_ten
             K->type != GGML_TYPE_F16 || dst->src[2]->type != GGML_TYPE_F16 || n_kv % FATTN_KQ_STRIDE != 0) {
         return false;
     }
-    static const int factor = getenv("GGML_CUDA_FA_SPARSE_FACTOR") != nullptr ? atoi(getenv("GGML_CUDA_FA_SPARSE_FACTOR")) : 2;
-    return factor > 0 && factor*int64_t(n_kv_max) <= n_kv;
+    // GGML_CUDA_FA_SPARSE=0 disables it
+    static const bool enabled = getenv("GGML_CUDA_FA_SPARSE") == nullptr || atoi(getenv("GGML_CUDA_FA_SPARSE")) != 0;
+    // tuned on P100 with 2051 selected rows: faster from 4096 rows, for a single query from 8192 rows
+    return enabled && (Q->ne[1] == 1 ? 3 : 2)*int64_t(n_kv_max) <= (Q->ne[1] == 1 ? n_kv : n_kv + 256);
 #else
     // CDNA and RDNA: the cost of the sparse kernel grows with the number of gathered rows nq*n_kv_max,
     // the break even depends on the fraction of selected positions n_kv_max/n_kv. Tuned on gfx908, gfx1100 and gfx1201.
