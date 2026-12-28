@@ -13,4 +13,7 @@ void ggml_cuda_gp100_mmvq(ggml_backend_cuda_context & ctx, const ggml_tensor * s
 
 // up, gate, SWIGLU, down and the weighted sum of the routed experts of up to MMVQ_MAX_BATCH_SIZE tokens, see ggml_cuda_moe_nodp4a_ok
 void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * down,
-                         const ggml_tensor * weights, ggml_tensor * dst, bool replica);
+                         const ggml_tensor * weights, float * dst, bool replica);
+
+// RMS_NORM + MUL of up to MMVQ_MAX_BATCH_SIZE rows, keeps the fp16 activations for the next matmuls; false if not supported
+bool ggml_cuda_gp100_rms_norm_mul(ggml_backend_cuda_context & ctx, const ggml_tensor * rms_norm, ggml_tensor * mul);

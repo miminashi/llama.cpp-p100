@@ -137,6 +137,43 @@ struct test_rope_set_rows : public test_case {
 };
 
 // GGML_OP_RMS_NORM with optional GGML_OP_MUL, GGML_OP_ROPE, GGML_OP_VIEW and GGML_OP_SET_ROWS
+// normed rows that two quantized matmuls read
+struct test_rms_norm_mul_mat : public test_case {
+    const ggml_type type;
+    const int64_t n_embd;
+    const int64_t n;
+    const bool inplace; // the memory of the RMS_NORM input is free after the norm
+
+    std::string op_desc(ggml_tensor * t) override {
+        GGML_UNUSED(t);
+        return "RMS_NORM_MUL_MAT";
+    }
+
+    // as MUL_MAT with a quantized matrix
+    double max_nmse_err() override { return 5e-4; }
+
+    bool run_whole_graph() override { return true; }
+
+    std::string vars() override { return VARS_TO_STR4(type, n_embd, n, inplace); }
+
+    test_rms_norm_mul_mat(ggml_type type, int64_t n_embd, int64_t n, bool inplace) : type(type), n_embd(n_embd), n(n), inplace(inplace) {}
+
+    ggml_tensor * build_graph(ggml_context * ctx) override {
+        ggml_tensor * x  = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd, n);
+        ggml_tensor * w  = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, n_embd);
+        ggml_tensor * m0 = ggml_new_tensor_2d(ctx, type, n_embd, 256);
+        ggml_tensor * m1 = ggml_new_tensor_2d(ctx, type, n_embd, 512);
+
+        ggml_tensor * cur = inplace ? ggml_sqr(ctx, x) : x;
+        cur = ggml_mul(ctx, ggml_rms_norm(ctx, cur, 1e-6f), w);
+        ggml_tensor * a = ggml_mul_mat(ctx, m0, cur);
+        ggml_tensor * b = ggml_mul_mat(ctx, m1, cur);
+        ggml_tensor * out = ggml_concat(ctx, ggml_concat(ctx, a, b, 0), cur, 0);
+        ggml_set_name(out, "out");
+        return out;
+    }
+};
+
 struct test_rms_norm_mul_rope : public test_case {
     const std::array<int64_t, 4> ne;
     const float eps;
@@ -4586,6 +4623,15 @@ void add_eval_cases_fusion(std::vector<std::unique_ptr<test_case>> & test_cases)
         }
     }
     test_cases.emplace_back(new test_rms_norm_mul_add(GGML_TYPE_F32, {4, 1, 65536, 1}, 1e-6f, false, false));
+    for (ggml_type type : { GGML_TYPE_Q8_0, GGML_TYPE_Q4_K, GGML_TYPE_Q6_K }) {
+        for (int64_t n_embd : { 256, 2048, 8192 }) {
+            for (int64_t n : { 1, 3, 8, 9 }) {
+                for (bool inplace : { false, true }) {
+                    test_cases.emplace_back(new test_rms_norm_mul_mat(type, n_embd, n, inplace));
+                }
+            }
+        }
+    }
 
     for (uint32_t n : {1, 127, 129, 511, 513, 2816, 4096, 16385}) {
         test_cases.emplace_back(new test_rms_norm_mul_rope({n, 3, 2, 1}, 1e-6f, false, false, true, GGML_ROPE_TYPE_NORMAL, true, false));

@@ -39,6 +39,7 @@
 // Device code is compiled for sm_60 only, so every other architecture's SASS is unchanged.
 
 #include "mmvq-gp100.cuh"
+#include "mmvq.cuh"
 #include "common-arch.cuh"
 #include "unary.cuh"
 
@@ -2018,7 +2019,7 @@ static void gp100_moe_launch(const ggml_tensor * mmW, const ggml_tensor * mmG, c
 }
 
 void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * down,
-                         const ggml_tensor * weights, ggml_tensor * dst, const bool replica) {
+                         const ggml_tensor * weights, float * dst, const bool replica) {
     cudaStream_t stream = ctx.stream();
     const ggml_tensor * ids = up->src[2];
     const int neu    = ids->ne[0];
@@ -2057,6 +2058,105 @@ void ggml_cuda_gp100_moe(ggml_backend_cuda_context & ctx, const ggml_tensor * up
     gp100_moe_launch<4, false>(down, nullptr, a, d.get(), true, m, nslots, stream);
 
     const dim3 grid((n_embd + 255) / 256, ids->ne[1]);
-    gp100_moe_reduce<<<grid, 256, 0, stream>>>(d.get(), (const float *) weights->data, (float *) dst->data, n_embd, m);
+    gp100_moe_reduce<<<grid, 256, 0, stream>>>(d.get(), (const float *) weights->data, dst, n_embd, m);
     CUDA_CHECK(cudaGetLastError());
+}
+
+// RMS_NORM * weight of rows that a matmul reads, also writes the fp16 activations of gp100_prep_act
+// one block per row if x and out share the memory, else each block sums the full row and writes its part
+static __global__ void gp100_rms_norm_mul_prep(const float * __restrict__ x, const float * __restrict__ w, float * __restrict__ out,
+                                               half * __restrict__ y, float2 * __restrict__ ys, float * __restrict__ s16,
+                                               const int K, const float eps, const int64_t stride_x) {
+#if __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
+    __shared__ float red[8];
+    x   += blockIdx.y * stride_x;
+    out += (int64_t) blockIdx.y * K;
+    y   += (int64_t) blockIdx.y * K;
+    ys  += blockIdx.y * (K / 32);
+    s16 += blockIdx.y * (K / 16);
+    const float4 * x4 = (const float4 *) x;
+    float ss = 0.0f;
+    for (int i = threadIdx.x; i < K / 4; i += blockDim.x) {
+        const float4 v = x4[i];
+        ss += v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w;
+    }
+#pragma unroll
+    for (int o = 16; o > 0; o >>= 1) {
+        ss += __shfl_xor_sync(0xFFFFFFFF, ss, o);
+    }
+    const int nwarps = blockDim.x / WARP_SIZE;
+    if (threadIdx.x % WARP_SIZE == 0) {
+        red[threadIdx.x / WARP_SIZE] = ss;
+    }
+    __syncthreads();
+    ss = 0.0f;
+    for (int i = 0; i < nwarps; i++) {
+        ss += red[i];
+    }
+    const float scale = 1.0f / sqrtf(ss / K + eps);
+
+    const int l = threadIdx.x % WARP_SIZE;
+    for (int b = blockIdx.x * nwarps + threadIdx.x / WARP_SIZE; b < K / 32; b += gridDim.x * nwarps) {
+        const float v = scale * x[b * 32 + l] * w[b * 32 + l];
+        out[b * 32 + l] = v;
+
+        float a = fabsf(v);
+        float s = v;
+#pragma unroll
+        for (int o = 1; o < 16; o <<= 1) {
+            a = fmaxf(a, __shfl_xor_sync(0xFFFFFFFF, a, o));
+            s += __shfl_xor_sync(0xFFFFFFFF, s, o);
+        }
+        if (l % 16 == 0) {
+            s16[2 * b + l / 16] = s;
+        }
+        a = fmaxf(a, __shfl_xor_sync(0xFFFFFFFF, a, 16));
+        s += __shfl_xor_sync(0xFFFFFFFF, s, 16);
+        int e = 0;
+        if (a > 0.0f) {
+            frexpf(a, &e);
+        }
+        const int k = 15 - e;
+        y[b * 32 + l] = __float2half_rn(ldexpf(v, k));
+        if (l == 0) {
+            ys[b] = make_float2(ldexpf(1.0f, 24 - k), s);
+        }
+    }
+#else
+    GGML_UNUSED_VARS(x, w, out, y, ys, s16, K, eps, stride_x);
+    NO_DEVICE_CODE;
+#endif // __CUDA_ARCH__ == GGML_CUDA_CC_PASCAL
+}
+
+bool ggml_cuda_gp100_rms_norm_mul(ggml_backend_cuda_context & ctx, const ggml_tensor * rms_norm, ggml_tensor * mul) {
+    static const bool disabled = getenv("GGML_CUDA_GP100_NO_NORM_FUSION") != nullptr;
+    if (disabled || ggml_cuda_info().devices[ctx.device].cc != GGML_CUDA_CC_PASCAL || !gp100_cache_enabled()) {
+        return false;
+    }
+    const ggml_tensor * x = rms_norm->src[0];
+    const ggml_tensor * w = mul->src[0] == rms_norm ? mul->src[1] : mul->src[0];
+    const int64_t K     = x->ne[0];
+    const int64_t nrows = ggml_nrows(x);
+    if (x->type != GGML_TYPE_F32 || w->type != GGML_TYPE_F32 || mul->type != GGML_TYPE_F32 || nrows > MMVQ_MAX_BATCH_SIZE || x->ne[1] != nrows ||
+        ggml_nrows(w) != 1 || w->ne[0] != K || !ggml_are_same_shape(x, mul) || !ggml_is_contiguous(w) || !ggml_is_contiguous(mul) ||
+        x->nb[0] != sizeof(float) || x->nb[1] % 16 != 0 || (uintptr_t) x->data % 16 != 0 || K % QK_K != 0 || K * nrows > GP100_ACT_CACHE_MAX_K) {
+        return false;
+    }
+    const char * x0 = (const char *) x->data;
+    const char * d0 = (const char *) mul->data;
+    const bool overlap = x0 < d0 + ggml_nbytes(mul) && d0 < x0 + ggml_nbytes(x);
+    if (overlap && (x0 != d0 || !ggml_is_contiguous(x))) {
+        return false;
+    }
+    float eps;
+    memcpy(&eps, rms_norm->op_params, sizeof(float));
+
+    ggml_cuda_gp100_act_cache & c = gp100_cache(ctx);
+    const int  nthreads = overlap ? 256 : 128;
+    const dim3 grid(overlap ? 1 : (K / 32 + 3) / 4, nrows);
+    gp100_rms_norm_mul_prep<<<grid, nthreads, 0, ctx.stream()>>>((const float *) x->data, (const float *) w->data, (float *) mul->data,
+        (half *) c.buf, (float2 *) (c.buf + GP100_OFF_YS), (float *) (c.buf + GP100_OFF_S16), K, eps, x->nb[1] / sizeof(float));
+    CUDA_CHECK(cudaGetLastError());
+    c.src1 = gp100_act_key(mul); c.data = mul->data; c.K = K; c.ncols = nrows; c.epoch = ctx.graph_epoch;
+    return true;
 }

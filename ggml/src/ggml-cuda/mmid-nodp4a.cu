@@ -566,6 +566,10 @@ void ggml_cuda_mul_mat_id_nodp4a(ggml_backend_cuda_context & ctx, ggml_tensor * 
     launch(type_id(dst->src[0]), a, p.tiles.get(), p.max_tiles, ctx.stream());
 }
 
+static bool ggml_cuda_overlap(const ggml_tensor * a, const ggml_tensor * b) {
+    return (const char *) a->data < (const char *) b->data + ggml_nbytes(b) && (const char *) b->data < (const char *) a->data + ggml_nbytes(a);
+}
+
 bool ggml_cuda_moe_nodp4a_ok(const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * glu, const ggml_tensor * down,
                              const ggml_tensor * weights, const ggml_tensor * dst, const int cc) {
     const bool few = up->ne[2] <= MMVQ_MAX_BATCH_SIZE;
@@ -575,22 +579,18 @@ bool ggml_cuda_moe_nodp4a_ok(const ggml_tensor * up, const ggml_tensor * gate, c
             return false;
         }
     }
-    auto overlap = [](const ggml_tensor * a, const ggml_tensor * b) {
-        return (const char *) a->data < (const char *) b->data + ggml_nbytes(b) && (const char *) b->data < (const char *) a->data + ggml_nbytes(a);
-    };
     if (few) {
         // the kernels of ggml_cuda_gp100_moe
         const ggml_tensor * ids = up->src[2];
         if (cc != GGML_CUDA_CC_PASCAL || up->src[0]->type != gate->src[0]->type || up->src[0]->nb[1] != gate->src[0]->nb[1] ||
                 up->src[0]->nb[2] != gate->src[0]->nb[2] || up->src[1]->ne[1] != 1 || up->src[1]->ne[2] != ids->ne[1] ||
-                ids->nb[0] != sizeof(int32_t) || overlap(dst, ids)) {
+                ids->nb[0] != sizeof(int32_t)) {
             return false;
         }
     }
     return ggml_get_glu_op(glu) == GGML_GLU_OP_SWIGLU && ggml_get_op_params_i32(glu, 1) == 0 && glu->src[0] == gate && glu->src[1] == up &&
         up->src[1] == gate->src[1] && down->src[1] == glu && ggml_are_same_shape(up->src[0], gate->src[0]) &&
-        down->src[0]->ne[2] == up->src[0]->ne[2] && ggml_is_contiguous(down) && ggml_is_contiguous(dst) && ggml_is_contiguous(weights) &&
-        !overlap(dst, weights) && !overlap(down, weights) && !overlap(down, up->src[2]);
+        down->src[0]->ne[2] == up->src[0]->ne[2] && ggml_is_contiguous(down) && ggml_is_contiguous(dst) && ggml_is_contiguous(weights);
 }
 
 // the same result on all the devices: it depends on shapes only, the meta backend makes the replicas on all the devices or on none
@@ -609,12 +609,24 @@ static bool ggml_cuda_moe_has_replicas(const ggml_tensor * up, const ggml_tensor
 void ggml_cuda_moe_nodp4a(ggml_backend_cuda_context & ctx, const ggml_tensor * up, const ggml_tensor * gate,
                           const ggml_tensor * down, const ggml_tensor * weights, ggml_tensor * dst) {
     using namespace mmid_nodp4a;
+    cudaStream_t stream = ctx.stream();
+
+    // the blocks of the last kernel read all of weights and ids while others write the result
+    ggml_cuda_pool_alloc<float> buf_out(ctx.pool());
+    const bool    tmp_out = ggml_cuda_overlap(dst, weights) || ggml_cuda_overlap(dst, up->src[2]);
+    float * const out     = tmp_out ? buf_out.alloc(ggml_nelements(dst)) : (float *) dst->data;
+    auto copy_out = [&]() {
+        if (tmp_out) {
+            CUDA_CHECK(cudaMemcpyAsync(dst->data, out, ggml_nbytes(dst), cudaMemcpyDeviceToDevice, stream));
+        }
+    };
+
     if (up->ne[2] <= MMVQ_MAX_BATCH_SIZE) {
         // the assignment to the replicas takes longer than it saves for a few tokens
-        ggml_cuda_gp100_moe(ctx, up, gate, down, weights, dst, /*replica =*/ false);
+        ggml_cuda_gp100_moe(ctx, up, gate, down, weights, out, /*replica =*/ false);
+        copy_out();
         return;
     }
-    cudaStream_t stream = ctx.stream();
     const bool replica = ggml_cuda_moe_has_replicas(up, gate, down);
     plan_bufs p(ctx, up, replica);
 
@@ -634,9 +646,8 @@ void ggml_cuda_moe_nodp4a(ggml_backend_cuda_context & ctx, const ggml_tensor * u
     a.G    = buf_g.get();
     launch(type_id(up->src[0]), a, p.tiles.get(), p.max_tiles, stream);
 
-    // down is not read by a later node and its memory is free of the other inputs, but dst can share it
-    const bool shared = (const char *) dst->data < (const char *) down->data + ggml_nbytes(down) &&
-                        (const char *) down->data < (const char *) dst->data + ggml_nbytes(dst);
+    // down is not read by a later node, but the memory can be shared with dst or the inputs of the last kernel
+    const bool shared = ggml_cuda_overlap(dst, down) || ggml_cuda_overlap(down, weights) || ggml_cuda_overlap(down, up->src[2]);
     float * sorted = shared ? buf_d.alloc(ggml_nelements(down)) : (float *) down->data;
 
     a      = make_args(down, p, replica);
@@ -648,6 +659,7 @@ void ggml_cuda_moe_nodp4a(ggml_backend_cuda_context & ctx, const ggml_tensor * u
     launch(type_id(down->src[0]), a, p.tiles.get(), p.max_tiles, stream);
 
     const dim3 grid(dst->ne[1], (a.M + 255)/256);
-    reduce<<<grid, 256, 0, stream>>>(sorted, (const float *) weights->data, p.inv.get(), (float *) dst->data, a.M, a.neu);
+    reduce<<<grid, 256, 0, stream>>>(sorted, (const float *) weights->data, p.inv.get(), out, a.M, a.neu);
     CUDA_CHECK(cudaGetLastError());
+    copy_out();
 }
