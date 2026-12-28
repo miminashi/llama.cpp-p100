@@ -8,9 +8,12 @@
 #include "gated_delta_net.cuh"
 #include "inkling2.cuh"
 #include "mm.cuh"
+#include "mmid.cuh"
+#include "mmid-nodp4a.cuh"
 #include "mmq-few.cuh"
 #include "mmvf.cuh"
 #include "mmvq.cuh"
+#include "mmvq-gp100.cuh"
 #include "moe-weighted-reduction.cuh"
 #include "norm.cuh"
 #include "rope.cuh"
@@ -99,6 +102,12 @@ static bool ggml_cuda_should_fuse_mul_mat(const ggml_tensor * ffn_up,
     }
 
     if (is_mul_mat_id && ffn_up->src[2] != ffn_gate->src[2]) {
+        return false;
+    }
+
+    // the fused kernel maps the ids of both with the expert split params of up
+    if (is_mul_mat_id && (ggml_get_op_params_i32(ffn_up, GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT) != ggml_get_op_params_i32(ffn_gate, GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT) ||
+            ggml_get_op_params_i32(ffn_up, GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET) != ggml_get_op_params_i32(ffn_gate, GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET))) {
         return false;
     }
 
@@ -2172,6 +2181,39 @@ static int ggml_cuda_try_fuse_mul_mat_vec_q_group(ggml_backend_cuda_context * cu
     return n - 1;
 }
 
+// up, gate, SWIGLU, down and the weighted sum of the routed experts in a batch, on GPUs without __dp4a
+static int ggml_cuda_try_fuse_moe_nodp4a(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, int i) {
+    if (i + 4 >= cgraph->n_nodes || cgraph->nodes[i]->op != GGML_OP_MUL_MAT_ID || cgraph->nodes[i + 1]->op != GGML_OP_MUL_MAT_ID ||
+            cgraph->nodes[i + 2]->op != GGML_OP_GLU || cgraph->nodes[i + 3]->op != GGML_OP_MUL_MAT_ID) {
+        return 0;
+    }
+    ggml_cuda_moe_weighted_reduction_match match;
+    if (!ggml_cuda_match_moe_weighted_reduction(cgraph, i + 4, match) || match.expert_scale != nullptr || match.experts != cgraph->nodes[i + 3]) {
+        return 0;
+    }
+    const ggml_tensor * glu  = cgraph->nodes[i + 2];
+    const ggml_tensor * gate = glu->src[0];
+    const ggml_tensor * up   = glu->src[1];
+    if ((up != cgraph->nodes[i] || gate != cgraph->nodes[i + 1]) && (up != cgraph->nodes[i + 1] || gate != cgraph->nodes[i])) {
+        return 0;
+    }
+    const int n = 4 + match.node_count;
+    if (n >= 32) { // limit of ggml_can_fuse_subgraph
+        return 0;
+    }
+    std::vector<ggml_op> ops;
+    for (int j = i; j < i + n; ++j) {
+        ops.push_back(cgraph->nodes[j]->op);
+    }
+    const int output_idx = i + n - 1;
+    if (!ggml_can_fuse_subgraph(cgraph, i, n, ops.data(), &output_idx, 1) ||
+            !ggml_cuda_moe_nodp4a_ok(up, gate, glu, match.experts, match.weights, match.dst, ggml_cuda_info().devices[cuda_ctx->device].cc)) {
+        return 0;
+    }
+    ggml_cuda_moe_nodp4a(*cuda_ctx, up, gate, match.experts, match.weights, match.dst);
+    return n - 1;
+}
+
 // try and fuse nodes and return the number of nodes to skip
 int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, int i) {
     if (int n = ggml_cuda_try_fuse_inkling2(cuda_ctx, cgraph, i)) {
@@ -2216,8 +2258,17 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
             fusion.shared_up = shared->src[1]->src[0];
             fusion.shared_gate = shared->src[0]->src[0];
             fusion.shared_dst = shared;
-            ggml_cuda_mul_mat_vec_q(*cuda_ctx, up->src[0], up->src[1], up->src[2], routed, &fusion);
+            ggml_cuda_pool_alloc<int32_t> ids_local_buf;
+            ggml_tensor ids_local;
+            const ggml_tensor * ids = ggml_cuda_mmid_local_ids(*cuda_ctx, up, ids_local_buf, ids_local);
+            ggml_cuda_mul_mat_vec_q(*cuda_ctx, up->src[0], up->src[1], ids, routed, &fusion);
             return 5;
+        }
+    }
+
+    if (node->op == GGML_OP_MUL_MAT_ID) {
+        if (int n = ggml_cuda_try_fuse_moe_nodp4a(cuda_ctx, cgraph, i)) {
+            return n;
         }
     }
 
@@ -2499,6 +2550,9 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
             const ggml_tensor * src0 = up_n->src[0];
             const ggml_tensor * src1 = up_n->src[1];
             const ggml_tensor * ids  = op == GGML_OP_MUL_MAT_ID ? up_n->src[2] : nullptr;
+            ggml_cuda_pool_alloc<int32_t> ids_local_buf;
+            ggml_tensor ids_local;
+            auto local_ids = [&]() { return ids ? ggml_cuda_mmid_local_ids(*cuda_ctx, up_n, ids_local_buf, ids_local) : nullptr; };
 
             if (ggml_cuda_should_fuse_mul_mat_vec_f(up_n, gate_n)) {
                 ggml_cuda_mm_fusion_args_host fusion_data{};
@@ -2510,7 +2564,7 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
                 fusion_data.glu_op     = ggml_get_glu_op(glu);
                 fusion_data.glu_limit  = ggml_get_op_params_f32(glu, 3);
 
-                ggml_cuda_mul_mat_vec_f(*cuda_ctx, src0, src1, ids, glu, &fusion_data);
+                ggml_cuda_mul_mat_vec_f(*cuda_ctx, src0, src1, local_ids(), glu, &fusion_data);
                 fused_mul_mat_vec = true;
                 fused_node_count  = 5;
                 break;
@@ -2526,7 +2580,7 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
                 fusion_data.glu_op     = ggml_get_glu_op(glu);
                 fusion_data.glu_limit  = ggml_get_op_params_f32(glu, 3);
 
-                ggml_cuda_mul_mat_vec_q(*cuda_ctx, src0, src1, ids, glu, &fusion_data);
+                ggml_cuda_mul_mat_vec_q(*cuda_ctx, src0, src1, local_ids(), glu, &fusion_data);
                 fused_mul_mat_vec = true;
                 fused_node_count  = 5;
                 break;
@@ -2546,6 +2600,9 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
             const ggml_tensor * src0 = up->src[0];
             const ggml_tensor * src1 = up->src[1];
             const ggml_tensor * ids  = op == GGML_OP_MUL_MAT_ID ? up->src[2] : nullptr;
+            ggml_cuda_pool_alloc<int32_t> ids_local_buf;
+            ggml_tensor ids_local;
+            auto local_ids = [&]() { return ids ? ggml_cuda_mmid_local_ids(*cuda_ctx, up, ids_local_buf, ids_local) : nullptr; };
 
             if (ggml_cuda_should_fuse_mul_mat_vec_f(up, gate)) {
                 ggml_cuda_mm_fusion_args_host fusion_data{};
@@ -2555,21 +2612,23 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
                 fusion_data.glu_op     = ggml_get_glu_op(glu);
                 fusion_data.glu_limit  = ggml_get_op_params_f32(glu, 3);
 
-                ggml_cuda_mul_mat_vec_f(*cuda_ctx, src0, src1, ids, glu, &fusion_data);
+                ggml_cuda_mul_mat_vec_f(*cuda_ctx, src0, src1, local_ids(), glu, &fusion_data);
                 fused_mul_mat_vec = true;
                 fused_node_count  = 3;
                 break;
             }
 
-            if (ggml_cuda_should_fuse_mul_mat_vec_q(up)) {
-                ggml_cuda_mm_fusion_args_host fusion_data{};
-                fusion_data.gate       = gate->src[0];
-                fusion_data.x_scale    = ggml_get_src_scale(up, 0);
-                fusion_data.gate_scale = ggml_get_src_scale(gate, 0);
-                fusion_data.glu_op     = ggml_get_glu_op(glu);
-                fusion_data.glu_limit  = ggml_get_op_params_f32(glu, 3);
+            ggml_cuda_mm_fusion_args_host fusion_data{};
+            fusion_data.gate       = gate->src[0];
+            fusion_data.x_scale    = ggml_get_src_scale(up, 0);
+            fusion_data.gate_scale = ggml_get_src_scale(gate, 0);
+            fusion_data.glu_op     = ggml_get_glu_op(glu);
+            fusion_data.glu_limit  = ggml_get_op_params_f32(glu, 3);
 
-                ggml_cuda_mul_mat_vec_q(*cuda_ctx, src0, src1, ids, glu, &fusion_data);
+            // the GP100 kernels have their own gate/up/GLU variant
+            if (ggml_cuda_should_fuse_mul_mat_vec_q(up) ||
+                    ggml_cuda_gp100_mmvq_supported(ggml_cuda_info().devices[cuda_ctx->device].cc, src0, src1, ids, glu, &fusion_data)) {
+                ggml_cuda_mul_mat_vec_q(*cuda_ctx, src0, src1, local_ids(), glu, &fusion_data);
                 fused_mul_mat_vec = true;
                 fused_node_count  = 3;
                 break;
@@ -2584,7 +2643,7 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
                 fusion_data.glu_limit  = ggml_get_op_params_f32(glu, 3);
                 fusion_data.prec_src1  = ggml_prec_get_src(up, 1);
 
-                ggml_cuda_mul_mat_q(*cuda_ctx, src0, src1, ids, glu, &fusion_data);
+                ggml_cuda_mul_mat_q(*cuda_ctx, src0, src1, local_ids(), glu, &fusion_data);
                 fused_mul_mat_vec = true;
                 fused_node_count  = 3;
                 break;
@@ -2651,16 +2710,20 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
         ggml_cuda_mm_fusion_args_host fusion_data{};
         fusion_data.x_bias = bias_tensor;
 
+        ggml_cuda_pool_alloc<int32_t> ids_local_buf;
+        ggml_tensor ids_local;
+        auto local_ids = [&]() { return ids ? ggml_cuda_mmid_local_ids(*cuda_ctx, mm_node, ids_local_buf, ids_local) : nullptr; };
+
         // MMVF reads all of src1 while it writes the result
         if (ggml_cuda_should_fuse_mul_mat_vec_f(mm_node) && !ggml_cuda_tensors_overlap(bias_node, src1)) {
-            ggml_cuda_mul_mat_vec_f(*cuda_ctx, src0, src1, ids, bias_node, &fusion_data);
+            ggml_cuda_mul_mat_vec_f(*cuda_ctx, src0, src1, local_ids(), bias_node, &fusion_data);
             fused_mul_mat_vec = true;
             fused_node_count  = 2;
             break;
         }
 
         if (ggml_cuda_should_fuse_mul_mat_vec_q(mm_node)) {
-            ggml_cuda_mul_mat_vec_q(*cuda_ctx, src0, src1, ids, bias_node, &fusion_data);
+            ggml_cuda_mul_mat_vec_q(*cuda_ctx, src0, src1, local_ids(), bias_node, &fusion_data);
             fused_mul_mat_vec = true;
             fused_node_count  = 2;
             break;
@@ -2708,7 +2771,24 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
     }
 
     if (ggml_cuda_can_fuse(cgraph, i, { GGML_OP_RMS_NORM, GGML_OP_MUL }, {})) {
-        ggml_cuda_op_rms_norm_fused(*cuda_ctx, node, cgraph->nodes[i + 1]);
+        const ggml_tensor * mul = cgraph->nodes[i + 1];
+        const ggml_tensor * mm  = nullptr; // a matmul that reads the result
+        for (int j = i + 2; j < std::min(cgraph->n_nodes, i + 16) && mm == nullptr; ++j) {
+            const ggml_tensor * n = cgraph->nodes[j];
+            if ((n->op == GGML_OP_MUL_MAT || n->op == GGML_OP_MUL_MAT_ID) && ggml_is_quantized(n->src[0]->type) &&
+                    (n->src[1] == mul || n->src[1]->view_src == mul)) {
+                mm = n;
+                // the generic kernels do not read the fp16 activations
+                if (n->op == GGML_OP_MUL_MAT &&
+                        !ggml_cuda_gp100_mmvq_supported(ggml_cuda_info().devices[cuda_ctx->device].cc, n->src[0], n->src[1], nullptr, n, nullptr)) {
+                    mm = nullptr;
+                    break;
+                }
+            }
+        }
+        if (mm == nullptr || !ggml_cuda_gp100_rms_norm_mul(*cuda_ctx, node, cgraph->nodes[i + 1], mm->src[1])) {
+            ggml_cuda_op_rms_norm_fused(*cuda_ctx, node, cgraph->nodes[i + 1]);
+        }
         return 1;
     }
 

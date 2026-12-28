@@ -438,6 +438,12 @@ struct ggml_backend_meta_buffer_context {
     static constexpr size_t nbtc = GGML_TENSOR_SIZE - sizeof(ggml_tensor::padding);
     std::map<std::pair<const ggml_tensor *, bool>, std::pair<ggml_backend_meta_split_state, char[nbtc]>> split_state_cache;
 
+    // copies of the experts of the next device, see GGML_MUL_MAT_ID_SRC_EXPERT_REPLICA
+    // an empty vector means that the copies of this tensor are not possible
+    std::map<const ggml_tensor *, std::vector<ggml_tensor *>> expert_replicas;
+    std::vector<ggml_context_ptr>        expert_replica_ctxs;
+    std::vector<ggml_backend_buffer_ptr> expert_replica_bufs;
+
     int debug;
 
     ggml_backend_meta_buffer_context(
@@ -521,6 +527,21 @@ static int ggml_backend_meta_view_slab_dim(const struct ggml_tensor * view, cons
 }
 
 static struct ggml_backend_meta_split_state ggml_backend_meta_get_split_state(const struct ggml_tensor * tensor, bool assume_sync);
+
+// Number of copies of a split tensor over all devices, 1 for the usual split without overlap.
+// The copies of a slice are on neighboring devices: with 2 copies on 4 devices the slices are 0 0 1 1.
+static int64_t ggml_backend_meta_n_replicas(const struct ggml_backend_meta_split_state & ss, const struct ggml_tensor * tensor, size_t n_devs) {
+    if (ss.axis < 0 || ss.axis >= GGML_MAX_DIMS || tensor->ne[ss.axis] == 0) {
+        return 1;
+    }
+    int64_t sum = 0;
+    for (size_t s = 0; s < ss.n_segments; s++) {
+        for (size_t j = 0; j < n_devs; j++) {
+            sum += ss.ne[s*n_devs + j] * ss.nr[s];
+        }
+    }
+    return sum / tensor->ne[ss.axis];
+}
 
 static struct ggml_backend_meta_split_state ggml_backend_meta_get_split_state(
         ggml_backend_meta_simple_tensor_container & stc, const struct ggml_tensor * tensor, bool assume_sync) {
@@ -633,7 +654,14 @@ static struct ggml_backend_meta_split_state ggml_backend_meta_get_split_state(
             return src_ss[1];
         }
         if (src_ss[0].axis == GGML_BACKEND_SPLIT_AXIS_0 && src_ss[1].axis == GGML_BACKEND_SPLIT_AXIS_0) {
+            // the sum over the devices would count the replicas several times
+            GGML_ASSERT(ggml_backend_meta_n_replicas(src_ss[0], tensor->src[0], n_bufs) == 1);
             GGML_ASSERT(split_states_equal(src_ss[0], src_ss[1]));
+            return {assume_sync ? GGML_BACKEND_SPLIT_AXIS_MIRRORED : GGML_BACKEND_SPLIT_AXIS_PARTIAL, {0}, {1}, 1};
+        }
+        // experts split across devices: each device gives zero rows for the experts it does not hold
+        if (tensor->op == GGML_OP_MUL_MAT_ID && src_ss[0].axis == GGML_BACKEND_SPLIT_AXIS_2 &&
+                src_ss[1].axis == GGML_BACKEND_SPLIT_AXIS_MIRRORED) {
             return {assume_sync ? GGML_BACKEND_SPLIT_AXIS_MIRRORED : GGML_BACKEND_SPLIT_AXIS_PARTIAL, {0}, {1}, 1};
         }
         if (src_ss[0].axis == src_ss[1].axis && src_ss[0].axis >= GGML_BACKEND_SPLIT_AXIS_2 &&
@@ -935,7 +963,8 @@ static struct ggml_backend_meta_split_state ggml_backend_meta_get_split_state(
                         ne_dev[j] += ne_sj;
                     }
                 }
-                GGML_ASSERT(ne_sum == tensor->ne[ret.axis]);
+                // a sum of r*ne means that each slice is on r neighboring devices
+                GGML_ASSERT(ne_sum > 0 && ne_sum % tensor->ne[ret.axis] == 0);
                 // override split state with NONE if all data is on the same device:
                 if (n_bufs > 1) {
                     size_t n_active_devs = 0;
@@ -1228,6 +1257,17 @@ static struct ggml_backend_meta_split_state ggml_backend_meta_get_split_state(
                 if (tensor->src[i] == nullptr || src_ss[i].axis < 0 || src_ss[i].axis >= GGML_MAX_DIMS) {
                     continue;
                 }
+                if (tensor->op == GGML_OP_FLASH_ATTN_EXT && (i == 1 || i == 2)) {
+                    // the Q heads of a K/V head can be on several devices with a copy of the K/V head on each
+                    const int64_t n_rep = ggml_backend_meta_n_replicas(src_ss[i], tensor->src[i], n_bufs);
+                    if (n_rep > 1) {
+                        for (size_t j = 0; j < n_bufs; j++) {
+                            GGML_ASSERT(split_state.ne[j]*int64_t(n_bufs) == tensor->ne[split_state.axis]);
+                            GGML_ASSERT(src_ss[i].ne[j]*int64_t(n_bufs)   == tensor->src[i]->ne[src_ss[i].axis]*n_rep);
+                        }
+                        continue;
+                    }
+                }
                 if (first_src_split_by_axis) {
                     for (size_t j = 0; j < n_bufs; j++) {
                         // Take over ratio from src:
@@ -1317,7 +1357,7 @@ static struct ggml_backend_meta_split_state ggml_backend_meta_get_split_state(
                 ne_ret += ret.ne[s*n_bufs + j] * ret.nr[s];
             }
         }
-        assert(ne_ret == tensor->ne[int(ret.axis)]);
+        assert(ne_ret % tensor->ne[int(ret.axis)] == 0);
     }
 #endif // NDEBUG
     return ret;
@@ -1325,6 +1365,70 @@ static struct ggml_backend_meta_split_state ggml_backend_meta_get_split_state(
 
 static bool ggml_backend_meta_is_host_view(const struct ggml_tensor * tensor) {
     return ggml_is_view(tensor) && ggml_backend_buffer_is_host(tensor->view_src->buffer);
+}
+
+// device simple tensors with the experts of the next device, made at the first use because the weights are loaded by then
+static const std::vector<ggml_tensor *> & ggml_backend_meta_get_expert_replicas(const struct ggml_tensor * exps) {
+    static const std::vector<ggml_tensor *> none;
+    static const bool enabled = getenv("LLAMA_SPLIT_EXPERTS") != nullptr && atoi(getenv("LLAMA_SPLIT_EXPERTS")) == 2;
+    if (!enabled || exps->op != GGML_OP_NONE || exps->view_src != nullptr) {
+        return none;
+    }
+    ggml_backend_meta_buffer_context * buf_ctx = (ggml_backend_meta_buffer_context *) exps->buffer->context;
+    const auto it = buf_ctx->expert_replicas.find(exps);
+    if (it != buf_ctx->expert_replicas.end()) {
+        return it->second;
+    }
+
+    const size_t n = buf_ctx->bufs.size();
+    std::vector<const ggml_tensor *> src(n);
+    for (size_t j = 0; j < n; j++) {
+        src[j] = ggml_backend_meta_buffer_simple_tensor(exps, j);
+        if (src[j]->buffer == nullptr || src[j]->data == nullptr || ggml_backend_buffer_get_size(src[j]->buffer) < ggml_nbytes(src[j])) {
+            return none; // measure pass without memory
+        }
+    }
+    std::vector<ggml_tensor *> & res = buf_ctx->expert_replicas[exps];
+    if (n < 2) {
+        return res;
+    }
+    for (size_t j = 0; j < n; j++) {
+        if (!ggml_are_same_shape(src[j], src[0]) || !ggml_is_contiguous(src[j])) {
+            return res;
+        }
+    }
+
+    ggml_context_ptr ctx(ggml_init({ n*ggml_tensor_overhead(), nullptr, /*.no_alloc =*/ true }));
+    std::vector<ggml_backend_buffer_ptr> bufs;
+    std::vector<ggml_tensor *> copies;
+    std::vector<uint8_t> data(ggml_nbytes(src[0]));
+    for (size_t j = 0; j < n; j++) {
+        ggml_tensor * t = ggml_dup_tensor(ctx.get(), src[j]);
+        ggml_format_name(t, "%s (replica)", exps->name);
+        ggml_backend_buffer_type_t buft = ggml_backend_buffer_get_type(src[j]->buffer);
+        ggml_backend_buffer_ptr buf(ggml_backend_buft_alloc_buffer(buft, ggml_backend_buft_get_alloc_size(buft, t)));
+        if (!buf) {
+            GGML_LOG_WARN("%s: no memory for the replicas of %s\n", __func__, exps->name);
+            return res;
+        }
+        ggml_backend_buffer_set_usage(buf.get(), GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+        ggml_backend_tensor_alloc(buf.get(), t, ggml_backend_buffer_get_base(buf.get()));
+        ggml_backend_tensor_get(src[(j + 1) % n], data.data(), 0, data.size());
+        ggml_backend_tensor_set(t, data.data(), 0, data.size());
+        bufs.push_back(std::move(buf));
+        copies.push_back(t);
+    }
+    for (auto & buf : bufs) {
+        buf_ctx->expert_replica_bufs.push_back(std::move(buf));
+    }
+    buf_ctx->expert_replica_ctxs.push_back(std::move(ctx));
+    res = std::move(copies);
+    return res;
+}
+
+static bool ggml_backend_meta_is_expert_split_mmid(const struct ggml_tensor * tensor) {
+    return tensor->op == GGML_OP_MUL_MAT_ID && tensor->src[0]->buffer != nullptr && ggml_backend_buffer_is_meta(tensor->src[0]->buffer) &&
+        ggml_backend_meta_get_split_state(tensor->src[0], /*assume_sync =*/ true).axis == GGML_BACKEND_SPLIT_AXIS_2;
 }
 
 static struct ggml_backend_meta_split_state ggml_backend_meta_get_split_state(const struct ggml_tensor * tensor, bool assume_sync) {
@@ -1466,6 +1570,31 @@ static enum ggml_status ggml_backend_meta_buffer_init_tensor_impl(ggml_backend_m
             if (split_state.ne[j] == 0) {
                 simple_tensors[j]->flags &= ~GGML_TENSOR_FLAG_COMPUTE;
             }
+        }
+    }
+
+    // the device simple tensors of src0 hold the experts [offset, offset + ne[2])
+    if (ggml_backend_meta_is_expert_split_mmid(tensor)) {
+        const ggml_backend_meta_split_state ss0 = ggml_backend_meta_get_split_state(tensor->src[0], /*assume_sync =*/ true);
+        GGML_ASSERT(ss0.n_segments == 1 && ss0.nr[0] == 1);
+        int32_t offset = 0;
+        for (size_t j = 0; j < n_simple_bufs; j++) {
+            // only these backends read the expert split op params, the others would use wrong experts
+            const ggml_tensor * src0_j = ggml_backend_meta_buffer_simple_tensor(tensor->src[0], j);
+            const ggml_backend_dev_t dev = src0_j->buffer ? ggml_backend_buft_get_device(ggml_backend_buffer_get_type(src0_j->buffer)) : nullptr;
+            const std::string reg_name = dev ? ggml_backend_reg_name(ggml_backend_dev_backend_reg(dev)) : "";
+            if (dev && reg_name != "CUDA" && reg_name != "ROCm" && reg_name != "MUSA" && reg_name != "CPU") {
+                GGML_ABORT("%s: expert split of %s is not supported by backend %s, unset LLAMA_SPLIT_EXPERTS",
+                    __func__, tensor->src[0]->name, reg_name.c_str());
+            }
+            ggml_set_op_params_i32(simple_tensors[j], GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT,  1);
+            ggml_set_op_params_i32(simple_tensors[j], GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET, offset);
+            offset += ss0.ne[j];
+        }
+        const std::vector<ggml_tensor *> & replicas = ggml_backend_meta_get_expert_replicas(tensor->src[0]);
+        for (size_t j = 0; j < replicas.size(); j++) {
+            ggml_set_op_params_i32(simple_tensors[j], GGML_MUL_MAT_ID_PARAM_EXPERT_NDEV, replicas.size());
+            simple_tensors[j]->src[GGML_MUL_MAT_ID_SRC_EXPERT_REPLICA] = replicas[j];
         }
     }
 
@@ -1642,6 +1771,7 @@ static void ggml_backend_meta_buffer_memset_tensor(
 static void ggml_backend_meta_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_tensor * tensor, const void * data, size_t offset, size_t size) {
     const size_t n_bufs = ggml_backend_meta_buffer_n_bufs(buffer);
     const ggml_backend_meta_split_state split_state = ggml_backend_meta_get_split_state(tensor, /*assume_sync =*/ false);
+    const int64_t n_rep = ggml_backend_meta_n_replicas(split_state, tensor, n_bufs);
     GGML_ASSERT(ggml_is_contiguous(tensor) || split_state.axis == GGML_BACKEND_SPLIT_AXIS_MIRRORED);
 
     if (split_state.n_segments != 1 || split_state.nr[0] != 1) {
@@ -1671,7 +1801,7 @@ static void ggml_backend_meta_buffer_set_tensor(ggml_backend_buffer_t buffer, gg
                         ggml_backend_tensor_set_2d(simple_tensor, (const char *) data + offset_data,
                             simple_offsets[j] + row_start * simple_tensor->nb[1], nbytes,
                             row_count, simple_tensor->nb[1], tensor->nb[1]);
-                        offset_data       += nbytes;
+                        offset_data       += (j + 1) % n_rep == 0 ? nbytes : 0;
                         simple_offsets[j] += nbytes;
                     }
                 }
@@ -1696,7 +1826,7 @@ static void ggml_backend_meta_buffer_set_tensor(ggml_backend_buffer_t buffer, gg
                     ggml_backend_tensor_set_2d(simple_tensor, (const char *) data + offset_data,
                         simple_offsets[j] + row_start * simple_tensor->nb[2], nbytes,
                         row_count, simple_tensor->nb[2], tensor->nb[2]);
-                    offset_data       += nbytes;
+                    offset_data       += (j + 1) % n_rep == 0 ? nbytes : 0;
                     simple_offsets[j] += nbytes;
                 }
             }
@@ -1724,7 +1854,7 @@ static void ggml_backend_meta_buffer_set_tensor(ggml_backend_buffer_t buffer, gg
                 }
                 const size_t simple_offset = i_start * chunk_size_j;
                 ggml_backend_tensor_set_2d(simple_tensor, (const char *) data + offset_j, simple_offset, chunk_size_j, i_stop - i_start, chunk_size_j, chunk_size_full);
-                offset_j += chunk_size_j;
+                offset_j += (j + 1) % n_rep == 0 ? chunk_size_j : 0;
             }
             GGML_ASSERT(offset_j == chunk_size_full);
         } break;
@@ -1778,6 +1908,7 @@ static void ggml_backend_meta_buffer_set_tensor(ggml_backend_buffer_t buffer, gg
 static void ggml_backend_meta_buffer_get_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * tensor, void * data, size_t offset, size_t size) {
     const size_t n_bufs = ggml_backend_meta_buffer_n_bufs(buffer);
     const ggml_backend_meta_split_state split_state = ggml_backend_meta_get_split_state(tensor, /*assume_sync =*/ false);
+    const int64_t n_rep = ggml_backend_meta_n_replicas(split_state, tensor, n_bufs);
     GGML_ASSERT(ggml_is_contiguous(tensor) || split_state.axis == GGML_BACKEND_SPLIT_AXIS_MIRRORED);
 
     if (split_state.n_segments != 1 || split_state.nr[0] != 1) {
@@ -1807,7 +1938,7 @@ static void ggml_backend_meta_buffer_get_tensor(ggml_backend_buffer_t buffer, co
                         ggml_backend_tensor_get_2d(simple_tensor, (char *) data + offset_data,
                             simple_offsets[j] + row_start * simple_tensor->nb[1], nbytes,
                             row_count, simple_tensor->nb[1], tensor->nb[1]);
-                        offset_data       += nbytes;
+                        offset_data       += (j + 1) % n_rep == 0 ? nbytes : 0;
                         simple_offsets[j] += nbytes;
                     }
                 }
@@ -1832,7 +1963,7 @@ static void ggml_backend_meta_buffer_get_tensor(ggml_backend_buffer_t buffer, co
                     ggml_backend_tensor_get_2d(simple_tensor, (char *) data + offset_data,
                         simple_offsets[j] + row_start * simple_tensor->nb[2], nbytes,
                         row_count, simple_tensor->nb[2], tensor->nb[2]);
-                    offset_data       += nbytes;
+                    offset_data       += (j + 1) % n_rep == 0 ? nbytes : 0;
                     simple_offsets[j] += nbytes;
                 }
             }
@@ -1860,7 +1991,7 @@ static void ggml_backend_meta_buffer_get_tensor(ggml_backend_buffer_t buffer, co
                 }
                 const size_t simple_offset = i_start * chunk_size_j;
                 ggml_backend_tensor_get_2d(simple_tensor, (char *) data + offset_j, simple_offset, chunk_size_j, i_stop - i_start, chunk_size_j, chunk_size_full);
-                offset_j += chunk_size_j;
+                offset_j += (j + 1) % n_rep == 0 ? chunk_size_j : 0;
             }
             GGML_ASSERT(offset_j == chunk_size_full);
         } break;
@@ -2118,6 +2249,7 @@ static void ggml_backend_meta_set_tensor_async(ggml_backend_t backend, ggml_tens
     GGML_ASSERT(ggml_is_contiguous(tensor));
 
     const ggml_backend_meta_split_state split_state = ggml_backend_meta_get_split_state(tensor, /*assume_sync =*/ false);
+    const int64_t n_rep = ggml_backend_meta_n_replicas(split_state, tensor, n_backends);
     GGML_ASSERT(split_state.n_segments == 1);
     GGML_ASSERT(split_state.nr[0]      == 1);
 
@@ -2141,7 +2273,7 @@ static void ggml_backend_meta_set_tensor_async(ggml_backend_t backend, ggml_tens
                 }
                 ggml_backend_tensor_set_2d_async(simple_backend, simple_tensor, (const char *) data + offset_j, offset, chunk_size_j,
                     i_stop - i_start, chunk_size_j, chunk_size_full);
-                offset_j += chunk_size_j;
+                offset_j += (j + 1) % n_rep == 0 ? chunk_size_j : 0;
             }
             GGML_ASSERT(offset_j == chunk_size_full);
         } break;
@@ -2171,6 +2303,7 @@ static void ggml_backend_meta_get_tensor_async(ggml_backend_t backend, const ggm
     GGML_ASSERT(ggml_is_contiguous(tensor));
 
     const ggml_backend_meta_split_state split_state = ggml_backend_meta_get_split_state(tensor, /*assume_sync =*/ false);
+    const int64_t n_rep = ggml_backend_meta_n_replicas(split_state, tensor, n_backends);
     GGML_ASSERT(split_state.n_segments == 1);
     GGML_ASSERT(split_state.nr[0]      == 1);
 
@@ -2194,7 +2327,7 @@ static void ggml_backend_meta_get_tensor_async(ggml_backend_t backend, const ggm
                 }
                 ggml_backend_tensor_get_2d_async(simple_backend, simple_tensor, (char *) data + offset_j, offset, chunk_size_j,
                     i_stop - i_start, chunk_size_j, chunk_size_full);
-                offset_j += chunk_size_j;
+                offset_j += (j + 1) % n_rep == 0 ? chunk_size_j : 0;
             }
             GGML_ASSERT(offset_j == chunk_size_full);
         } break;
@@ -2306,6 +2439,73 @@ static enum ggml_status ggml_backend_meta_graph_compute(ggml_backend_t backend, 
 
                 ggml_tensor * node = cgraph->nodes[id];
                 int32_t n_used = ggml_node_get_use_count(cgraph, id);
+
+                // Experts split across devices: the gate/up results are PARTIAL with zero rows for the experts of the other devices.
+                // The down projection reads only the rows of its own experts, so delay the AllReduce past it.
+                // If the pattern does not match, the AllReduce at node i is still correct.
+                if (ggml_backend_meta_is_expert_split_mmid(node)) {
+                    std::vector<int> masked = {id}; // node indices
+                    std::vector<int> n_seen = {0};
+                    auto find_masked = [&](const ggml_tensor * t) -> int {
+                        for (size_t k = 0; k < masked.size(); k++) {
+                            if (cgraph->nodes[masked[k]] == t) {
+                                return int(k);
+                            }
+                        }
+                        return -1;
+                    };
+                    int ie = id + 1;
+                    for (; ie < cgraph->n_nodes; ie++) {
+                        ggml_tensor * next = cgraph->nodes[ie];
+                        if (next->view_src != nullptr && next->view_src->op == GGML_OP_NONE && ggml_backend_buffer_is_host(next->view_src->buffer)) {
+                            continue;
+                        }
+                        bool uses_masked = false;
+                        for (int s = 0; s < GGML_MAX_SRC; s++) {
+                            const int k = next->src[s] == nullptr ? -1 : find_masked(next->src[s]);
+                            if (k >= 0) {
+                                uses_masked = true;
+                                n_seen[k]++;
+                            }
+                        }
+                        const bool is_mmid = ggml_backend_meta_is_expert_split_mmid(next);
+                        if (is_mmid && find_masked(next->src[1]) >= 0) {
+                            break; // down projection
+                        }
+                        if (is_mmid && !uses_masked) {
+                            masked.push_back(ie); // gate next to up
+                            n_seen.push_back(0);
+                            continue;
+                        }
+                        if (!uses_masked) {
+                            // an unrelated PARTIAL node needs its own AllReduce
+                            if (ggml_backend_meta_get_split_state(next, false).axis == GGML_BACKEND_SPLIT_AXIS_PARTIAL) {
+                                return i;
+                            }
+                            continue;
+                        }
+                        // ops that keep the expert slots apart
+                        const bool op_ok = next->op == GGML_OP_GLU || next->op == GGML_OP_UNARY || next->op == GGML_OP_MUL ||
+                            next->op == GGML_OP_SCALE || next->op == GGML_OP_VIEW;
+                        if (!op_ok) {
+                            return i;
+                        }
+                        masked.push_back(ie);
+                        n_seen.push_back(0);
+                    }
+                    if (ie >= cgraph->n_nodes) {
+                        return i;
+                    }
+                    for (size_t k = 0; k < masked.size(); k++) {
+                        if (n_seen[k] != ggml_node_get_use_count(cgraph, masked[k])) {
+                            return i;
+                        }
+                    }
+                    id     = ie;
+                    idr    = ie;
+                    node   = cgraph->nodes[id];
+                    n_used = ggml_node_get_use_count(cgraph, id);
+                }
 
                 // Skip MIRRORED nodes that don't consume node
                 auto skip_unrelated = [&]() {

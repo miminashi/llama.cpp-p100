@@ -181,6 +181,16 @@ static inline ggml_tensor * ggml_cuda_convert_scratch(const ggml_tensor * produc
     return scratch;
 }
 
+// fp16 activations of the last matmul on GP100, see mmvq-gp100.cu
+struct ggml_cuda_gp100_act_cache {
+    char *              buf   = nullptr;
+    const ggml_tensor * src1  = nullptr;
+    const void *        data  = nullptr;
+    int64_t             K     = 0;
+    int64_t             ncols = 0;
+    uint64_t            epoch = 0;
+};
+
 struct ggml_backend_cuda_context {
     int device;
     std::string name;
@@ -195,6 +205,11 @@ struct ggml_backend_cuda_context {
 #endif
 
     int curr_stream_no = 0;
+
+    // advanced on every graph_compute, the GP100 activation cache is valid only within one call
+    uint64_t graph_epoch = 0;
+    ggml_cuda_gp100_act_cache gp100_act_cache[GGML_CUDA_MAX_STREAMS] = {};
+    uint64_t upload_seq = 0; // the last small upload that stream() waits for
 
     // [TAG_CONVERT_SCRATCH] convert scratches written in the current graph_compute call
     std::vector<ggml_tensor *> convert_written;

@@ -27,3 +27,18 @@ bool ggml_cuda_ar_allreduce(
     ggml_backend_t        * backends,
     ggml_tensor           ** tensors);
 
+
+// Flat AllReduce for small F32 tensors across N GPUs: every GPU writes its part to pinned host memory,
+// waits in the kernel for the others, then sums all parts in rank order (same result on all GPUs).
+struct ggml_cuda_ar_flat;
+
+// Returns nullptr on failure. max_bytes is the largest tensor (bytes) handled by the flat path.
+ggml_cuda_ar_flat * ggml_cuda_ar_flat_init(const int * devices, size_t n_devices, size_t max_bytes);
+
+void ggml_cuda_ar_flat_free(ggml_cuda_ar_flat * flat);
+
+// Returns false without enqueuing anything if the tensors are not supported (caller uses another path).
+bool ggml_cuda_ar_flat_allreduce(
+    ggml_cuda_ar_flat     * flat,
+    ggml_backend_t        * backends,
+    ggml_tensor           ** tensors);

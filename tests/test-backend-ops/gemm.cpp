@@ -624,6 +624,24 @@ struct test_mul_mat_id : public test_case {
     }
 };
 
+// ids are in [0, n_mats), so the ids below offset are skipped
+struct test_mul_mat_id_expert_split : public test_mul_mat_id {
+    const int32_t offset;
+
+    std::string vars() override {
+        return test_mul_mat_id::vars() + "," + VAR_TO_STR(offset);
+    }
+
+    test_mul_mat_id_expert_split(ggml_type type_a, int n_mats, int n_used, int64_t n, int32_t offset)
+        : test_mul_mat_id(type_a, GGML_TYPE_F32, n_mats, n_used, false, 96, n, 256, 0, false, true), offset(offset) {}
+
+    ggml_tensor * build_graph(ggml_context * ctx) override {
+        ggml_tensor * out = test_mul_mat_id::build_graph(ctx);
+        set_mul_mat_id_expert_split(ctx, offset);
+        return out;
+    }
+};
+
 // MUL_MAT_ID with the result type set by ggml_set_compute_type, then changed by ggml_set_type if set_type is given
 struct test_mul_mat_id_compute_type : public test_mul_mat_id {
     const ggml_type type_dst;
@@ -1223,6 +1241,13 @@ void add_eval_cases_gemm(std::vector<std::unique_ptr<test_case>> & test_cases) {
     // sides of that boundary, including an odd row count above it for the row-pair tail.
     for (int64_t m : {6271, 6272, 6273}) {
         test_cases.emplace_back(new test_mul_mat(GGML_TYPE_Q4_K, GGML_TYPE_F32, m, 2, 1024, { 1, 1 }, { 1, 1 }));
+    }
+
+    // short rows
+    for (int64_t k : {128, 256}) {
+        for (int64_t m : {1, 77, 2048, 8191, 8192}) {
+            test_cases.emplace_back(new test_mul_mat(GGML_TYPE_Q8_0, GGML_TYPE_F32, m, 1, k, {1, 1}, {1, 1}));
+        }
     }
 
     test_cases.emplace_back(new test_mul_mat(GGML_TYPE_Q4_0, GGML_TYPE_F32, 2880, 32, 2880, {1, 1}, {1, 1}));
@@ -2079,6 +2104,14 @@ void add_eval_cases_gemm(std::vector<std::unique_ptr<test_case>> & test_cases) {
     // n_used == n_mats, so every expert can be skipped
     test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_F16, GGML_TYPE_F32, 4, 4, false, 512, 64, 256, 0, false, true));
     test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_F16, GGML_TYPE_F32, 1, 1, false, 8, 16, 1, 0, false, true));
+    // expert split, every token path of each type
+    for (ggml_type type_a : {GGML_TYPE_F32, GGML_TYPE_F16, GGML_TYPE_BF16, GGML_TYPE_Q4_0, GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, GGML_TYPE_Q8_0}) {
+        for (int n : {1, 2, 4, 8, 9, 16, 33, 129}) {
+            test_cases.emplace_back(new test_mul_mat_id_expert_split(type_a, 8, 4, n, 3));
+        }
+        test_cases.emplace_back(new test_mul_mat_id_expert_split(type_a, 8, 8, 4, 0));
+        test_cases.emplace_back(new test_mul_mat_id_expert_split(type_a, 8, 2, 4, 8));
+    }
 
     // multi-token (2 <= n <= 8) MoE MMVQ edge cases: strided experts (m_v > m), ids_offset, skip, and non-512-multiple k
     for (ggml_type type_a : {GGML_TYPE_Q4_0, GGML_TYPE_Q4_K, GGML_TYPE_Q8_0, GGML_TYPE_MXFP4}) {

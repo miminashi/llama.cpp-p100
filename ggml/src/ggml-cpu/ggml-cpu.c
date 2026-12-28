@@ -1677,6 +1677,15 @@ static void * incr_ptr_aligned(void ** p, size_t size, size_t align) {
 
 // apply the scale of as (src[3]) carried by ggml_mul_mat_id_ext: per-tensor [1],
 // per-expert [n_expert] or per-channel-per-expert [n_out, n_expert], indexed via ids
+// with an expert split, src0 holds the experts [offset, offset + ne02) and the other ids become -1
+static inline int32_t ggml_mul_mat_id_local_id(const struct ggml_tensor * dst, int32_t id) {
+    if (id < 0 || ggml_get_op_params_i32(dst, GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT) == 0) {
+        return id;
+    }
+    const int32_t local = id - ggml_get_op_params_i32(dst, GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET);
+    return local >= 0 && local < dst->src[0]->ne[2] ? local : -1;
+}
+
 static void ggml_compute_forward_mul_mat_id_scale(
         const struct ggml_compute_params * params,
               struct ggml_tensor * dst) {
@@ -1703,7 +1712,7 @@ static void ggml_compute_forward_mul_mat_id_scale(
     for (int64_t ir = ith; ir < nr; ir += nth) {
         const int64_t i1 = ir % ne1;
         const int64_t i2 = ir / ne1;
-        const int32_t expert = *(const int32_t *) ((const char *) ids->data + i1*ids->nb[0] + i2*ids->nb[1]);
+        const int32_t expert = ggml_mul_mat_id_local_id(dst, *(const int32_t *) ((const char *) ids->data + i1*ids->nb[0] + i2*ids->nb[1]));
         if (expert < 0) {
             continue;
         }
@@ -1837,7 +1846,7 @@ static void ggml_compute_forward_mul_mat_id(
         // group rows by src0 matrix
         for (int64_t iid1 = 0; iid1 < ids->ne[1]; ++iid1) {
             for (int id = 0; id < n_ids; ++id) {
-                const int32_t i02 = *(const int32_t *) ((const char *) ids->data + iid1*ids->nb[1] + id*ids->nb[0]);
+                const int32_t i02 = ggml_mul_mat_id_local_id(dst, *(const int32_t *) ((const char *) ids->data + iid1*ids->nb[1] + id*ids->nb[0]));
 
                 GGML_ASSERT(i02 == -1 || (i02 >= 0 && i02 < n_as));
 

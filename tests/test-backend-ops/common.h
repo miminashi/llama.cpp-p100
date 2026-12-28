@@ -508,3 +508,14 @@ struct test_top_k : public test_case {
 
     void initialize_tensors(ggml_context * ctx) override;
 };
+
+// expert split of MUL_MAT_ID: src0 holds the experts [offset, offset + ne02), the other ids are skipped
+// the param indices are GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT and GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET in ggml-impl.h
+inline void set_mul_mat_id_expert_split(ggml_context * ctx, int32_t offset) {
+    for (ggml_tensor * t = ggml_get_first_tensor(ctx); t != NULL; t = ggml_get_next_tensor(ctx, t)) {
+        if (t->op == GGML_OP_MUL_MAT_ID) {
+            t->op_params[14] = 1;
+            t->op_params[15] = offset;
+        }
+    }
+}

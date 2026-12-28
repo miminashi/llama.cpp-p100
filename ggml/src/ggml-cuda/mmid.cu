@@ -387,3 +387,42 @@ void ggml_cuda_launch_mm_ids_helper(
             GGML_ABORT("fatal error");
     }
 }
+
+static __global__ void mmid_local_ids_kernel(
+        const int32_t * __restrict__ ids, int32_t * __restrict__ dst, const int ne0, const int ne1,
+        const int64_t s0, const int64_t s1, const int offset, const int n_local) {
+    const int i = blockIdx.x*blockDim.x + threadIdx.x;
+    if (i >= ne0*ne1) {
+        return;
+    }
+    const int32_t id = ids[(i / ne0)*s1 + (i % ne0)*s0] - offset;
+    dst[i] = id >= 0 && id < n_local ? id : -1;
+}
+
+const ggml_tensor * ggml_cuda_mmid_local_ids(
+        ggml_backend_cuda_context & ctx, const ggml_tensor * mm, ggml_cuda_pool_alloc<int32_t> & buf, ggml_tensor & tmp) {
+    const ggml_tensor * ids = mm->src[2];
+    if (mm->op != GGML_OP_MUL_MAT_ID || ggml_get_op_params_i32(mm, GGML_MUL_MAT_ID_PARAM_EXPERT_SPLIT) == 0) {
+        return ids;
+    }
+    GGML_ASSERT(ids->type == GGML_TYPE_I32 && ids->ne[2] == 1 && ids->ne[3] == 1);
+    const int ne0 = ids->ne[0];
+    const int ne1 = ids->ne[1];
+
+    buf.alloc(ctx.pool(), ne0*ne1);
+    const int block_size = 256;
+    const int n_blocks   = (ne0*ne1 + block_size - 1) / block_size;
+    mmid_local_ids_kernel<<<n_blocks, block_size, 0, ctx.stream()>>>(
+        (const int32_t *) ids->data, buf.ptr, ne0, ne1, ids->nb[0]/sizeof(int32_t), ids->nb[1]/sizeof(int32_t),
+        ggml_get_op_params_i32(mm, GGML_MUL_MAT_ID_PARAM_EXPERT_OFFSET), mm->src[0]->ne[2]);
+    CUDA_CHECK(cudaGetLastError());
+
+    tmp          = *ids;
+    tmp.data     = buf.ptr;
+    tmp.view_src = nullptr;
+    tmp.nb[0]    = sizeof(int32_t);
+    tmp.nb[1]    = ne0*tmp.nb[0];
+    tmp.nb[2]    = ne1*tmp.nb[1];
+    tmp.nb[3]    = tmp.nb[2];
+    return &tmp;
+}
