@@ -610,7 +610,8 @@ void ggml_cuda_moe_nodp4a(ggml_backend_cuda_context & ctx, const ggml_tensor * u
                           const ggml_tensor * down, const ggml_tensor * weights, ggml_tensor * dst) {
     using namespace mmid_nodp4a;
     if (up->ne[2] <= MMVQ_MAX_BATCH_SIZE) {
-        ggml_cuda_gp100_moe(ctx, up, gate, down, weights, dst, ggml_cuda_moe_has_replicas(up, gate, down));
+        // the assignment to the replicas takes longer than it saves for a few tokens
+        ggml_cuda_gp100_moe(ctx, up, gate, down, weights, dst, /*replica =*/ false);
         return;
     }
     cudaStream_t stream = ctx.stream();

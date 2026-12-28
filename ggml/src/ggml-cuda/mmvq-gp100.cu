@@ -1237,7 +1237,7 @@ static void gp100_launch_q8_0_short(const ggml_tensor * src0, const half * y, co
 }
 
 static bool gp100_is_q8_0_short(const ggml_tensor * src0) {
-    return src0->type == GGML_TYPE_Q8_0 && (src0->ne[0] == 128 || src0->ne[0] == 256) && src0->nb[1] == ggml_row_size(src0->type, src0->ne[0]);
+    return src0->type == GGML_TYPE_Q8_0 && (src0->ne[0] == 128 || src0->ne[0] == 256) && src0->ne[1] >= 64 && src0->nb[1] == ggml_row_size(src0->type, src0->ne[0]);
 }
 
 // Q8_0 (and IQ4_NL, not dispatched: slower than the generic kernel) with 2..8 columns: gp100_mmvq_b32's staging, each lane's block unpacked ONCE into 16 half2 registers,
