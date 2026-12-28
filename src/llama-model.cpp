@@ -1113,6 +1113,34 @@ struct ggml_backend_meta_split_state llama_meta_device_get_split_state(const str
         return {1};
     };
 
+    // LLAMA_SPLIT_ATTN_REPLICAS=1: with fewer K/V heads than devices the Q heads are split over all the devices,
+    // and each K/V head is copied to the devices that have its Q heads
+    auto use_attn_replicas = [&](uint32_t il) -> bool {
+        static const bool enabled = [] {
+            const char * env = getenv("LLAMA_SPLIT_ATTN_REPLICAS");
+            return env != nullptr && atoi(env) != 0;
+        }();
+        if (!enabled || ud->model->arch != LLM_ARCH_QWEN4EXP || hparams.is_recr(il)) {
+            return false;
+        }
+        if (!std::regex_match(tensor_name, pattern_q_weight)   && !std::regex_match(tensor_name, pattern_q_bias)   &&
+            !std::regex_match(tensor_name, pattern_kv_weight)  && !std::regex_match(tensor_name, pattern_kv_bias)  &&
+            !std::regex_match(tensor_name, pattern_qkv_weight) && !std::regex_match(tensor_name, pattern_qkv_bias) &&
+            !std::regex_match(tensor_name, pattern_kv_cache)   && !std::regex_match(tensor_name, pattern_attn_out_weight)) {
+            return false;
+        }
+        const float * tensor_split = ud->model->tensor_split();
+        for (size_t j = 1; tensor_split != nullptr && j < ud->n_devices; j++) {
+            if (tensor_split[j] != tensor_split[0]) {
+                return false;
+            }
+        }
+        const uint32_t n_head    = hparams.n_head(il);
+        const uint32_t n_head_kv = hparams.n_head_kv(il);
+        return n_head_kv < ud->n_devices && ud->n_devices % n_head_kv == 0 && n_head % ud->n_devices == 0 && hparams.n_embd_head_k(il) % 256 == 0 &&
+            hparams.n_embd_head_v(il) % 256 == 0;
+    };
+
     ggml_backend_meta_split_state split_state;
     memset(&split_state, 0, sizeof(split_state));
     tensor_config tc = get_tensor_config();
@@ -1129,6 +1157,21 @@ struct ggml_backend_meta_split_state llama_meta_device_get_split_state(const str
             }
         }
         const std::vector<std::pair<int64_t, uint32_t>> segments = get_split_segments(split_state.axis, tc.il);
+        if (use_attn_replicas(tc.il)) {
+            const bool is_qkv = std::regex_match(tensor_name, pattern_qkv_weight) || std::regex_match(tensor_name, pattern_qkv_bias);
+            const bool is_kv  = std::regex_match(tensor_name, pattern_kv_weight) || std::regex_match(tensor_name, pattern_kv_bias) ||
+                std::regex_match(tensor_name, pattern_kv_cache);
+            for (size_t is = 0; is < segments.size(); is++) {
+                const int64_t n_slices = is_kv || (is_qkv && is > 0) ? hparams.n_head_kv(tc.il) : ud->n_devices;
+                GGML_ASSERT(segments[is].first % n_slices == 0);
+                for (size_t j = 0; j < ud->n_devices; j++) {
+                    split_state.ne[is*ud->n_devices + j] = segments[is].first / n_slices;
+                }
+                split_state.nr[is] = segments[is].second;
+            }
+            split_state.n_segments = segments.size();
+            return split_state;
+        }
         const std::vector<int64_t> granularity = get_split_granularity(blck_size, tc.il, segments);
         for (size_t is = 0; is < segments.size(); is++) {
             const int64_t  ne_s = segments[is].first;
