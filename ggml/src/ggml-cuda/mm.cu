@@ -2,6 +2,7 @@
 #include "common-context.cuh"
 #include "mm.cuh"
 #include "convert.cuh"
+#include "f16-cache.cuh"
 #include "fp8.cuh"
 #include "fusion.cuh"
 #include "fwht.cuh"
@@ -136,7 +137,13 @@ static bool ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
     bool is_src0_cont_2 = ggml_is_contiguous_2(src0);
     bool is_src1_cont_2 = ggml_is_contiguous_2(src1);
 
-    if (src0->type == compute_type) {
+    // a transposed fp16 copy of src0
+    const half * src0_t = compute_type == GGML_TYPE_F16 && ne12 == 1 && ne13 == 1 ? ggml_cuda_f16_cache_get(ctx.device, src0) : nullptr;
+
+    if (src0_t != nullptr) {
+        src0_ptr = (const cuda_t *) src0_t;
+        s01 = ne01;
+    } else if (src0->type == compute_type) {
         src0_ptr = (const cuda_t *) src0->data;
     } else {
         src0_alloc.alloc(ggml_nelements(src0));
@@ -241,7 +248,7 @@ static bool ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
                     (const float *) beta,  (float       *)  dst_ptr, ldc));
     } else if (ne12 == 1 && ne13 == 1) {
         CUBLAS_CHECK(
-            cublasGemmEx(cublas_h, CUBLAS_OP_T, CUBLAS_OP_N,
+            cublasGemmEx(cublas_h, src0_t != nullptr ? CUBLAS_OP_N : CUBLAS_OP_T, CUBLAS_OP_N,
                     ne01, ne11, ne10,
                     alpha, src0_ptr, cu_data_type_a, s01,
                            src1_ptr, cu_data_type_b, s11,
