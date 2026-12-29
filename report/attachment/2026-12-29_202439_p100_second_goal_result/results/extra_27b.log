@@ -1,0 +1,20 @@
+7c7
+< for i in $(seq ${WAITN:-400}); do [ $(maxt) -le 60 ] && break; sleep 2; done; [ $(maxt) -le 60 ] || { echo "$T skipped: too hot"; exit 1; }
+---
+> for i in $(seq ${WAITN:-400}); do t0=$(maxt); [ $t0 -le 60 ] && break; sleep 2; done; [ $t0 -le 60 ] || { echo "$T skipped: too hot"; exit 1; }
+7c7
+< for i in $(seq ${WAITB:-200}); do [ $(maxt) -le 60 ] && break; sleep 3; done; [ $(maxt) -le 60 ] || { echo "$T skipped: too hot"; exit 1; }
+---
+> for i in $(seq ${WAITB:-200}); do t0=$(maxt); [ $t0 -le 60 ] && break; sleep 3; done; [ $t0 -le 60 ] || { echo "$T skipped: too hot"; exit 1; }
+ok
+3835264
+27u-r4                     pp512@0        ub512     611.00 +- 1.10
+27u-r4                     tg128@0        ub512      35.41 +- 0.18
+   clock avg 1325 min 1189
+   maxT 68C mem 4899MiB
+27n-r4                     pp512@0        ub512     752.51 +- 13.81
+27n-r4                     tg128@0        ub512      47.16 +- 0.42
+   clock avg 1294 min 1189
+   maxT 65C mem 15365MiB
+
+[exited with code 0]

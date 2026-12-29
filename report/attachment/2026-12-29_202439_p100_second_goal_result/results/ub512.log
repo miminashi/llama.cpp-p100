@@ -1,0 +1,13 @@
+u512-pp32g0g32 pp32 code n 32400 1207.3 t/s
+u512-pp32g0g32 pp32 prose n 32400 1242.0 t/s
+u512-pp32g0g32 g0 q16 100.03 t/s acc 0.8133 ms/cycle 26.10 [25.6-26.9] prompt_n max 421 sum 6676 prompt_ms 9474
+u512-pp32g0g32 g32 q16 84.14 t/s acc 0.7169 ms/cycle 28.75 [28.2-29.4] prompt_n max 24 sum 308 prompt_ms 8182
+u512-pp32g0g32 rc=0 min clock 1328 maxT 77 VRAM 14883/14883/14883/14883
+u512-pp32g0g32 CPU clock below 3 GHz: 1 of 224 s
+u512-pp64g64 pp64 code n 65200 1172.6 t/s
+u512-pp64g64 pp64 prose n 65200 1204.6 t/s
+u512-pp64g64 g64 q16 79.25 t/s acc 0.7226 ms/cycle 30.65 [30.1-31.6] prompt_n max 21 sum 284 prompt_ms 8198
+u512-pp64g64 rc=0 min clock 1328 maxT 78 VRAM 14883/14883/14883/14883
+u512-pp64g64 CPU clock below 3 GHz: 1 of 215 s
+
+[exited with code 0]

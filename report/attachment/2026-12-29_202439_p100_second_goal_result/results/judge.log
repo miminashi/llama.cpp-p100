@@ -1,0 +1,179 @@
+b-r0-pp32g0g32-t1 pp32 code n 32400 1030.8 t/s
+b-r0-pp32g0g32-t1 pp32 prose n 32400 1047.1 t/s
+b-r0-pp32g0g32-t1 g0 q16 82.83 t/s acc 0.8145 ms/cycle 31.55 [30.8-32.4] prompt_n max 421 sum 6676 prompt_ms 10285
+b-r0-pp32g0g32-t1 g32 q16 68.85 t/s acc 0.7257 ms/cycle 35.41 [34.8-36.4] prompt_n max 24 sum 308 prompt_ms 9017
+b-r0-pp32g0g32-t1 rc=0 min clock 1328 maxT 80 VRAM 14901/14901/14901/14901
+b-r0-pp32g0g32-t1 CPU clock below 3 GHz: 1 of 264 s
+n-r0-pp32g0g32-t1 pp32 code n 32400 1470.4 t/s
+n-r0-pp32g0g32-t1 pp32 prose n 32400 1493.8 t/s
+n-r0-pp32g0g32-t1 g0 q16 99.89 t/s acc 0.8133 ms/cycle 26.14 [25.8-26.9] prompt_n max 421 sum 6676 prompt_ms 9537
+n-r0-pp32g0g32-t1 g32 q16 82.91 t/s acc 0.6987 ms/cycle 28.76 [28.3-29.2] prompt_n max 24 sum 308 prompt_ms 8262
+n-r0-pp32g0g32-t1 rc=0 min clock 1328 maxT 78 VRAM 15839/15839/15839/15839
+n-r0-pp32g0g32-t1 CPU clock below 3 GHz: 2 of 216 s
+OK r0 pp32g0g32 try 1
+b-r0-pp64g64-t1 skipped: too hot
+n-r0-pp64g64-t1 pp64 code n 65200 1424.2 t/s
+n-r0-pp64g64-t1 pp64 prose n 65200 1456.5 t/s
+n-r0-pp64g64-t1 g64 q16 79.82 t/s acc 0.7342 ms/cycle 30.75 [30.3-31.4] prompt_n max 21 sum 284 prompt_ms 8266
+n-r0-pp64g64-t1 rc=0 min clock 1316 maxT 78 VRAM 15839/15839/15839/15839
+n-r0-pp64g64-t1 CPU clock below 3 GHz: 0 of 197 s
+NOT CLEAN r0 pp64g64 try 1
+b-r0-pp64g64-t2 pp64 code n 65200 883.5 t/s
+b-r0-pp64g64-t2 pp64 prose n 65200 902.1 t/s
+b-r0-pp64g64-t2 g64 q16 62.29 t/s acc 0.6991 ms/cycle 38.27 [37.7-39.6] prompt_n max 21 sum 284 prompt_ms 9071
+b-r0-pp64g64-t2 rc=0 min clock 1164 maxT 80 VRAM 14901/14901/14901/14901
+b-r0-pp64g64-t2 CPU clock below 3 GHz: 2 of 273 s
+n-r0-pp64g64-t2 pp64 code n 65200 1425.6 t/s
+n-r0-pp64g64-t2 pp64 prose n 65200 1456.1 t/s
+n-r0-pp64g64-t2 g64 q16 80.02 t/s acc 0.7342 ms/cycle 30.67 [30.2-31.3] prompt_n max 21 sum 284 prompt_ms 8206
+n-r0-pp64g64-t2 rc=0 min clock 1316 maxT 78 VRAM 15839/15839/15839/15839
+n-r0-pp64g64-t2 CPU clock below 3 GHz: 3 of 196 s
+OK r0 pp64g64 try 2
+b-tg0-r0                   tg128@0        ub512      69.22 +- 2.89
+   clock avg 1328 min 1328
+   maxT 61C mem 11835MiB
+n-tg0-r0                   tg128@0        ub1344     69.66 +- 3.04
+   clock avg 1328 min 1328
+   maxT 61C mem 11835MiB
+b-tg32768-r0               tg128@32768    ub512      61.89 +- 0.45
+   clock avg 1326 min 1189
+   maxT 68C mem 12821MiB
+n-tg32768-r0 skipped: too hot
+b-tg65536-r0 skipped: too hot
+n-tg65536-r0               tg128@65536    ub1344     57.68 +- 0.95
+   clock avg 1327 min 1189
+   maxT 74C mem 14117MiB
+round 0 done 2051 s
+n-r1-pp32g0g32-t1 pp32 code n 32400 1469.0 t/s
+n-r1-pp32g0g32-t1 pp32 prose n 32400 1497.4 t/s
+n-r1-pp32g0g32-t1 g0 q16 102.10 t/s acc 0.8511 ms/cycle 26.28 [25.7-27.3] prompt_n max 421 sum 6680 prompt_ms 9542
+n-r1-pp32g0g32-t1 g32 q16 90.40 t/s acc 0.8112 ms/cycle 28.82 [28.4-29.5] prompt_n max 24 sum 312 prompt_ms 8279
+n-r1-pp32g0g32-t1 rc=0 min clock 1316 maxT 78 VRAM 15839/15839/15839/15839
+n-r1-pp32g0g32-t1 CPU clock below 3 GHz: 0 of 209 s
+b-r1-pp32g0g32-t1 pp32 code n 32400 1030.8 t/s
+b-r1-pp32g0g32-t1 pp32 prose n 32400 1050.7 t/s
+b-r1-pp32g0g32-t1 g0 q16 84.15 t/s acc 0.8506 ms/cycle 31.87 [31.1-33.0] prompt_n max 421 sum 6680 prompt_ms 10291
+b-r1-pp32g0g32-t1 g32 q16 70.38 t/s acc 0.7629 ms/cycle 35.63 [35.0-36.5] prompt_n max 24 sum 312 prompt_ms 9003
+b-r1-pp32g0g32-t1 rc=0 min clock 1328 maxT 79 VRAM 14901/14901/14901/14901
+b-r1-pp32g0g32-t1 CPU clock below 3 GHz: 2 of 260 s
+OK r1 pp32g0g32 try 1
+n-r1-pp64g64-t1 skipped: too hot
+b-r1-pp64g64-t1 pp64 code n 65200 884.8 t/s
+b-r1-pp64g64-t1 HOT, stopped
+Traceback (most recent call last):
+  File "/home/llm/p100-opt/g2cli.py", line 24, in <module>
+    t,c=ask(text,64 if d=='120' else 1,False); res.append(dict(part='pp',d=d,k=k,t=t,c=c)); save()
+  File "/home/llm/p100-opt/g2cli.py", line 14, in ask
+    r=json.load(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/completion',json.dumps(q).encode(),{'Content-Type':'application/json'}),timeout=1800))
+  File "/usr/lib/python3.10/urllib/request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+  File "/usr/lib/python3.10/urllib/request.py", line 525, in open
+    response = meth(req, response)
+  File "/usr/lib/python3.10/urllib/request.py", line 634, in http_response
+    response = self.parent.error(
+  File "/usr/lib/python3.10/urllib/request.py", line 563, in error
+    return self._call_chain(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 496, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 643, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+b-r1-pp64g64-t1 rc=1 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r1-pp64g64-t1 CPU clock below 3 GHz: 2 of 208 s
+NOT CLEAN r1 pp64g64 try 1
+n-r1-pp64g64-t2 pp64 code n 65200 1422.8 t/s
+n-r1-pp64g64-t2 pp64 prose n 65200 1455.2 t/s
+n-r1-pp64g64-t2 g64 q16 82.26 t/s acc 0.7715 ms/cycle 30.74 [30.3-31.5] prompt_n max 21 sum 288 prompt_ms 8233
+n-r1-pp64g64-t2 rc=0 min clock 1316 maxT 78 VRAM 15839/15839/15839/15839
+n-r1-pp64g64-t2 CPU clock below 3 GHz: 2 of 194 s
+b-r1-pp64g64-t2 pp64 code n 65200 884.3 t/s
+b-r1-pp64g64-t2 pp64 prose n 65200 903.2 t/s
+b-r1-pp64g64-t2 g64 q16 67.07 t/s acc 0.7912 ms/cycle 38.30 [37.5-39.2] prompt_n max 21 sum 288 prompt_ms 9054
+b-r1-pp64g64-t2 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r1-pp64g64-t2 CPU clock below 3 GHz: 5 of 266 s
+OK r1 pp64g64 try 2
+n-tg0-r1 skipped: too hot
+b-tg0-r1                   tg128@0        ub512      69.61 +- 3.09
+   clock avg 1328 min 1328
+   maxT 61C mem 11835MiB
+n-tg32768-r1               tg128@32768    ub1344     61.44 +- 0.58
+   clock avg 1323 min 1189
+   maxT 69C mem 13725MiB
+b-tg32768-r1               tg128@32768    ub512      61.91 +- 0.48
+   clock avg 1328 min 1316
+   maxT 69C mem 12821MiB
+n-tg65536-r1               tg128@65536    ub1344     57.49 +- 0.57
+   clock avg 1326 min 1189
+   maxT 74C mem 14117MiB
+b-tg65536-r1 skipped: too hot
+round 1 done 4200 s
+b-r2-pp32g0g32-t1 pp32 code n 32400 1031.8 t/s
+b-r2-pp32g0g32-t1 pp32 prose n 32400 1049.4 t/s
+b-r2-pp32g0g32-t1 g0 q16 81.44 t/s acc 0.7934 ms/cycle 31.55 [30.8-32.1] prompt_n max 421 sum 6680 prompt_ms 10296
+b-r2-pp32g0g32-t1 g32 q16 68.89 t/s acc 0.7180 ms/cycle 35.15 [34.3-36.1] prompt_n max 24 sum 312 prompt_ms 8950
+b-r2-pp32g0g32-t1 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r2-pp32g0g32-t1 CPU clock below 3 GHz: 5 of 264 s
+n-r2-pp32g0g32-t1 pp32 code n 32400 1478.2 t/s
+n-r2-pp32g0g32-t1 pp32 prose n 32400 1493.8 t/s
+n-r2-pp32g0g32-t1 g0 q16 98.21 t/s acc 0.7924 ms/cycle 26.14 [25.6-27.5] prompt_n max 421 sum 6680 prompt_ms 9482
+n-r2-pp32g0g32-t1 g32 q16 82.84 t/s acc 0.6955 ms/cycle 28.68 [28.1-29.5] prompt_n max 24 sum 312 prompt_ms 8176
+n-r2-pp32g0g32-t1 rc=0 min clock 1328 maxT 77 VRAM 15839/15839/15839/15839
+n-r2-pp32g0g32-t1 CPU clock below 3 GHz: 1 of 217 s
+OK r2 pp32g0g32 try 1
+b-r2-pp64g64-t1 pp64 code n 65200 883.3 t/s
+b-r2-pp64g64-t1 pp64 prose n 65200 900.5 t/s
+b-r2-pp64g64-t1 g64 q16 61.16 t/s acc 0.6769 ms/cycle 38.27 [37.5-39.0] prompt_n max 21 sum 288 prompt_ms 9087
+b-r2-pp64g64-t1 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r2-pp64g64-t1 CPU clock below 3 GHz: 3 of 275 s
+n-r2-pp64g64-t1 pp64 code n 65200 1424.4 t/s
+n-r2-pp64g64-t1 pp64 prose n 65200 1455.1 t/s
+n-r2-pp64g64-t1 g64 q16 75.70 t/s acc 0.6704 ms/cycle 30.74 [30.2-31.4] prompt_n max 21 sum 288 prompt_ms 8227
+n-r2-pp64g64-t1 rc=0 min clock 1316 maxT 78 VRAM 15839/15839/15839/15839
+n-r2-pp64g64-t1 CPU clock below 3 GHz: 0 of 201 s
+OK r2 pp64g64 try 1
+b-tg0-r2                   tg128@0        ub512      69.36 +- 2.75
+   clock avg 1328 min 1328
+   maxT 61C mem 11835MiB
+n-tg0-r2                   tg128@0        ub1344     68.98 +- 3.34
+   clock avg 1326 min 1316
+   maxT 61C mem 11835MiB
+b-tg32768-r2               tg128@32768    ub512      61.93 +- 0.47
+   clock avg 1328 min 1316
+   maxT 68C mem 12821MiB
+n-tg32768-r2               tg128@32768    ub1344     61.50 +- 0.73
+   clock avg 1328 min 1316
+   maxT 69C mem 13725MiB
+b-tg65536-r2               tg128@65536    ub512      57.99 +- 0.39
+   clock avg 1327 min 1189
+   maxT 73C mem 13267MiB
+n-tg65536-r2               tg128@65536    ub1344     57.51 +- 0.51
+   clock avg 1327 min 1227
+   maxT 74C mem 14117MiB
+round 2 done 6087 s
+27u-r0 skipped: too hot
+27n-r0                     pp512@0        ub512     754.35 +- 12.19
+27n-r0                     tg128@0        ub512      47.23 +- 0.40
+   clock avg 1294 min 1189
+   maxT 65C mem 15365MiB
+27n-r1                     pp512@0        ub512     754.33 +- 13.56
+27n-r1                     tg128@0        ub512      47.16 +- 0.46
+   clock avg 1294 min 1189
+   maxT 65C mem 15365MiB
+27u-r1                     pp512@0        ub512     611.31 +- 0.86
+27u-r1                     tg128@0        ub512      35.43 +- 0.18
+   clock avg 1327 min 1316
+   maxT 68C mem 4899MiB
+27u-r2                     pp512@0        ub512     611.56 +- 0.44
+27u-r2                     tg128@0        ub512      35.42 +- 0.18
+   clock avg 1327 min 1316
+   maxT 68C mem 4899MiB
+27n-r2                     pp512@0        ub512     754.51 +- 11.97
+27n-r2                     tg128@0        ub512      47.17 +- 0.42
+   clock avg 1292 min 1189
+   maxT 65C mem 15365MiB
+n-120k pp120 code n 120000 1353.0 t/s gen 63.4 ' =*/ nullptr,\n        /*n_seq_id =*/ nullptr,\n        /*seq_id   =*/ nullptr,\n  '
+n-120k rc=0 min clock 1316 maxT 76 VRAM 15827/15827/15827/15827
+n-120k CPU clock below 3 GHz: 1 of 108 s
+ALL DONE
+
+[exited with code 0]

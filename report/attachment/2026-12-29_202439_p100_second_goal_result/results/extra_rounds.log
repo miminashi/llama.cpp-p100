@@ -1,0 +1,45 @@
+1
+same binaries
+n-tg0-r3                   tg128@0        ub1344     69.64 +- 3.09
+   clock avg 1317 min 1189
+   maxT 61C mem 11835MiB
+b-tg0-r3                   tg128@0        ub512      69.29 +- 2.67
+   clock avg 1326 min 1316
+   maxT 61C mem 11835MiB
+n-tg32768-r3               tg128@32768    ub1344     61.43 +- 0.55
+   clock avg 1327 min 1227
+   maxT 68C mem 13725MiB
+b-tg32768-r3 skipped: too hot
+n-tg65536-r3               tg128@65536    ub1344     57.53 +- 0.49
+   clock avg 1328 min 1328
+   maxT 73C mem 14117MiB
+b-tg65536-r3               tg128@65536    ub512      58.25 +- 0.45
+   clock avg 1328 min 1328
+   maxT 72C mem 13267MiB
+b-tg0-r4                   tg128@0        ub512      69.30 +- 3.11
+   clock avg 1327 min 1316
+   maxT 61C mem 11835MiB
+n-tg0-r4                   tg128@0        ub1344     69.07 +- 2.68
+   clock avg 1328 min 1328
+   maxT 61C mem 11835MiB
+b-tg32768-r4               tg128@32768    ub512      61.88 +- 0.50
+   clock avg 1326 min 1189
+   maxT 68C mem 12821MiB
+n-tg32768-r4               tg128@32768    ub1344     61.64 +- 0.75
+   clock avg 1327 min 1290
+   maxT 69C mem 13725MiB
+b-tg65536-r4               tg128@65536    ub512      57.95 +- 0.46
+   clock avg 1328 min 1316
+   maxT 72C mem 13267MiB
+n-tg65536-r4               tg128@65536    ub1344     57.59 +- 0.49
+   clock avg 1327 min 1189
+   maxT 73C mem 14117MiB
+done 943 s
+27u-r3 skipped: too hot
+27n-r3                     pp512@0        ub512     754.01 +- 11.31
+27n-r3                     tg128@0        ub512      47.18 +- 0.39
+   clock avg 1296 min 1189
+   maxT 65C mem 15365MiB
+ALL DONE
+
+[exited with code 0]

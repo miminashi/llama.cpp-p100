@@ -1,0 +1,2 @@
+E0="GGML_CUDA_ALLREDUCE=flat GGML_CUDA_GRAPHS_PRE_VOLTA=1 NCCL_PROTO=Simple LLAMA_SPLIT_EXPERTS=2 LLAMA_SPLIT_ATTN_REPLICAS=1"
+A0="-sm tensor -c 131072 --spec-type draft-mtp --spec-draft-n-max 2"
