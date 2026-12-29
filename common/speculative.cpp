@@ -2045,6 +2045,10 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
     };
     std::vector<catch_up> catch_ups; // [n_seq]
 
+    // Tokens per sequence in every draft decode, 0 = no padding. A constant batch shape lets ctx_dft reuse its graph.
+    // The padding is at later positions, so the other tokens do not see it, and it is removed after the decode.
+    int32_t n_pad = 0;
+
     common_speculative_impl_draft_mtp(const common_params_speculative & params, uint32_t n_seq)
         : common_speculative_impl(COMMON_SPECULATIVE_TYPE_DRAFT_MTP, n_seq, params.draft.n_max)
         , params(params.draft)
@@ -2133,6 +2137,16 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             }
         }
         SPC_TRC("- target h rows on the device: %s\n", dev_rows ? "yes" : "no");
+
+        // the first decode of a draft has up to n_max + 1 waiting tokens and id_last
+        const char * env_pad = getenv("LLAMA_MTP_PAD");
+        if (!is_mem_shared && !chain_heads && !dev_rows && n_seq == 1 && this->params.n_max > 1 && (env_pad == nullptr || atoi(env_pad) != 0)) {
+            n_pad = this->params.n_max + 2;
+            if (n_pad > (int32_t) std::min(llama_n_batch(ctx_dft), llama_n_ubatch(ctx_dft))) {
+                n_pad = 0;
+            }
+        }
+        SPC_TRC("- tokens per draft decode: %d\n", n_pad);
     }
 
     ~common_speculative_impl_draft_mtp() override {
@@ -2160,6 +2174,19 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             const int32_t idx = batch.add(cu.ids[k], cu.pos0 + k, seq_id, false);
             batch.set_embd_state(idx, { cu.h.data() + (size_t) k * n_embd, 1, (size_t) n_embd });
         }
+    }
+
+    // fill the batch up to n_pad tokens, returns the first position of the padding or -1
+    llama_pos add_padding(llama_seq_id seq_id, llama_token id, llama_pos pos, const float * h) {
+        const int32_t n = n_pad - (int32_t) batch.size();
+        if (n <= 0 || pos + n > (llama_pos) llama_n_ctx_seq(params.ctx_dft)) {
+            return -1;
+        }
+        for (int32_t k = 0; k < n; ++k) {
+            const int32_t idx = batch.add(id, pos + k, seq_id, false);
+            batch.set_embd_state(idx, { h, 1, (size_t) n_embd });
+        }
+        return pos;
     }
 
     void drop_catch_up(llama_seq_id seq_id) {
@@ -2461,6 +2488,12 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             }
         }
 
+        // n_pad > 0 has one sequence
+        llama_pos pos_pad = -1;
+        if (n_pad > 0 && n_drafting > 0) {
+            pos_pad = add_padding(0, dparams[0].id_last, dparams[0].pos0 + 1, pending_h[0].data());
+        }
+
         int i = 0;
 
         while (n_drafting > 0) {
@@ -2483,6 +2516,11 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             int ret = llama_process(ctx_dft, LLAMA_PROCESS_TYPE_DECODE, batch.get());
             if (ret != 0) {
                 SPC_ERR("llama_process[%d] returned %d\n", i, ret);
+            }
+            if (pos_pad >= 0) {
+                const bool ok = llama_memory_seq_rm(llama_get_memory(ctx_dft), 0, pos_pad, -1);
+                GGML_ASSERT(ok && "the draft context cannot remove the padding");
+                pos_pad = -1;
             }
             if (i == 0) {
                 for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
@@ -2572,6 +2610,9 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
                     const int32_t idx = batch.add(id, dp.pos0 + i + 1, seq_id, true);
                     batch.set_embd_state(idx, { h_row, 1, (size_t) n_embd });
                     i_last[seq_id] = idx;
+                    if (n_pad > 0) {
+                        pos_pad = add_padding(seq_id, id, dp.pos0 + i + 2, h_row);
+                    }
                 }
             }
 
