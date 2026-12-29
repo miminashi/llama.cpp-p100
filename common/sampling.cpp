@@ -143,11 +143,12 @@ static void top_logits(const float * logits, int32_t n, int32_t k, std::vector<l
 
 // number of largest logits that are sure to hold the result of the top-k sampler of the chain, 0 if all logits are needed:
 // the samplers before it must be off, or only lower the logits of a known number of tokens
-static int32_t top_logits_needed(const common_params_sampling & params, bool has_logit_bias) {
-    if (has_logit_bias || params.mirostat != 0) {
+// n_bias: number of tokens with a logit bias, all biases are <= 0, or -1 if a bias can raise a logit
+static int32_t top_logits_needed(const common_params_sampling & params, int32_t n_bias) {
+    if (n_bias < 0 || params.mirostat != 0) {
         return 0;
     }
-    int32_t n_lowered = 0;
+    int32_t n_lowered = n_bias;
     for (const auto type : params.samplers) {
         switch (type) {
             case COMMON_SAMPLER_TYPE_PENALTIES:
@@ -157,7 +158,7 @@ static int32_t top_logits_needed(const common_params_sampling & params, bool has
                 if (params.penalty_last_n < 0 || params.penalty_repeat < 1.0f || params.penalty_freq < 0.0f || params.penalty_present < 0.0f) {
                     return 0;
                 }
-                n_lowered = params.penalty_last_n;
+                n_lowered += params.penalty_last_n;
                 break;
             case COMMON_SAMPLER_TYPE_DRY:
                 if (params.dry_multiplier != 0.0f) {
@@ -296,7 +297,7 @@ struct common_sampler * common_sampler_init(
 
     std::vector<llama_sampler *> samplers;
 
-    bool has_logit_bias = false;
+    int32_t n_bias = 0; // see top_logits_needed()
 
     const std::string & grammar_str = common_grammar_value(params.grammar);
     if (grammar_str.compare(0, 11, "%llguidance") == 0) {
@@ -422,8 +423,9 @@ struct common_sampler * common_sampler_init(
             merged.push_back({ suppress[i], -INFINITY });
         }
 
-        has_logit_bias = !merged.empty();
-        if (has_logit_bias) {
+        const bool raises = std::any_of(merged.begin(), merged.end(), [](const llama_logit_bias & b) { return !(b.bias <= 0.0f); });
+        n_bias = raises ? -1 : (int32_t) std::min<size_t>(merged.size(), INT32_MAX/2);
+        if (!merged.empty()) {
             samplers.push_back(llama_sampler_init_logit_bias(llama_vocab_n_tokens(vocab), merged.size(), merged.data()));
         }
     }
@@ -528,7 +530,7 @@ struct common_sampler * common_sampler_init(
         /* .cur_p   = */ {},
         // mix it, the chain and the draft are seeded from this one too
         /* .rng     = */ std::mt19937(llama_sampler_get_seed(chain) ^ 0x9e3779b9u),
-        /* .n_top   = */ top_logits_needed(params, has_logit_bias),
+        /* .n_top   = */ top_logits_needed(params, n_bias),
     };
 
     return result;
