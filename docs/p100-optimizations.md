@@ -209,6 +209,8 @@ The number of tokens in a draft step is 1 to 4, depending on how many tokens wer
 
 #### Flat AllReduce
 
+The flat AllReduce is an AllReduce for small data (it sums the values of all GPUs and gives every GPU the same result). It helps mainly during generation. Large data still uses the AllReduce of NCCL.
+
 With tensor split, the values of the 4 GPUs are summed several times in each layer. During generation the data is only a few KB, so the setup takes longer than the transfer. This kernel uses host memory that all GPUs can access and finishes in one step. The sequence numbers show that the values of this call have arrived.
 
 ![Flat AllReduce](p100-images/g1_flat_en.svg)
