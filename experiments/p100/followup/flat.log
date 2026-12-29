@@ -1,0 +1,73 @@
+3842220 /bin/bash ./w1.sh
+3857591 bash -c cd ~/p100-opt; pgrep -af w1.sh; ./flat.sh
+flat: GGML_CUDA_ALLREDUCE=flat GGML_CUDA_GRAPHS_PRE_VOLTA=1 NCCL_PROTO=Simple LLAMA_SPLIT_EXPERTS=2 LLAMA_SPLIT_ATTN_REPLICAS=1
+ll: GGML_CUDA_GRAPHS_PRE_VOLTA=1 NCCL_PROTO=LL LLAMA_SPLIT_EXPERTS=2 LLAMA_SPLIT_ATTN_REPLICAS=1
+simple: GGML_CUDA_GRAPHS_PRE_VOLTA=1 NCCL_PROTO=Simple LLAMA_SPLIT_EXPERTS=2 LLAMA_SPLIT_ATTN_REPLICAS=1
+flat-tg-r0 FAILED 134 Expecting value: line 2 column 1 (char 2)
+rc/ggml-cuda/ggml-cuda.cu:116: CUDA error
+/home/llm/p100-opt/step10/build/bin/libggml-base.so.1(+0x184db)[0x7fe16adf94db]
+/home/llm/p100-opt/step10/build/bin/libggml-base.so.1(+0x1895f)[0x7fe16adf995f]
+/home/llm/p100-opt/step10/build/bin/libggml-base.so.1(ggml_abort+0x152)[0x7fe16adf9b32]
+/home/llm/p100-opt/step10/build/bin/libggml-cuda.so.1(+0x2e0796)[0x7fe16406c796]
+/home/llm/p100-opt/step10/build/bin/libggml-cuda.so.1(+0x2ebb2a)[0x7fe164077b2a]
+/home/llm/p100-opt/step10/build/bin/libggml-cuda.so.1(+0x2ef91c)[0x7fe16407b91c]
+/home/llm/p100-opt/step10/build/bin/libggml-base.so.1(+0x504dc)[0x7fe16ae314dc]
+/home/llm/p100-opt/step10/build/bin/libggml-base.so.1(ggml_backend_sched_graph_compute_async+0x7d8)[0x7fe16ae1e658]
+/home/llm/p100-opt/step10/build/bin/libllama.so.1(_ZN13llama_context13graph_computeEP11ggml_cgraphb+0x10b)[0x7fe16b1802db]
+/home/llm/p100-opt/step10/build/bin/libllama.so.1(_ZN13llama_context14process_ubatchERK12llama_ubatch14llm_graph_typeP22llama_memory_context_iR11ggml_status+0x131)[0x7fe16b183061]
+/home/llm/p100-opt/step10/build/bin/libllama.so.1(_ZN13llama_context6decodeERK15llama_batch_ext+0x94f)[0x7fe16b190d5f]
+/home/llm/p100-opt/step10/build/bin/libllama-bench-impl.so(_Z11llama_benchiPPc+0x2598)[0x7fe16be8a908]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90)[0x7fe16ba0bd90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80)[0x7fe16ba0be40]
+/home/llm/p100-opt/step10/build/bin/llama-bench(+0x1295)[0x55e3ef595295]
+timeout: the monitored command dumped core
+
+./bench.sh: line 10: 3857643 Aborted                 env $E CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$G timeout 900 ~/p100-opt/$B/build/bin/llama-bench -m $M -ngl 99 -fa 1 "$@" -o json > $O/$T.json 2> $O/$T.err
+flat-ub3-r0 FAILED 134 Expecting value: line 2 column 1 (char 2)
+-base.so.1(+0x184db)[0x7f64ae8514db]
+/home/llm/p100-opt/step10/build/bin/libggml-base.so.1(+0x1895f)[0x7f64ae85195f]
+/home/llm/p100-opt/step10/build/bin/libggml-base.so.1(ggml_abort+0x152)[0x7f64ae851b32]
+/home/llm/p100-opt/step10/build/bin/libggml-cuda.so.1(+0x2e0796)[0x7f64a7ac4796]
+/home/llm/p100-opt/step10/build/bin/libggml-cuda.so.1(+0x2ebb2a)[0x7f64a7acfb2a]
+/home/llm/p100-opt/step10/build/bin/libggml-cuda.so.1(+0x2ef91c)[0x7f64a7ad391c]
+/home/llm/p100-opt/step10/build/bin/libggml-base.so.1(+0x504dc)[0x7f64ae8894dc]
+/home/llm/p100-opt/step10/build/bin/libggml-base.so.1(ggml_backend_sched_graph_compute_async+0x7d8)[0x7f64ae876658]
+/home/llm/p100-opt/step10/build/bin/libllama.so.1(_ZN13llama_context13graph_computeEP11ggml_cgraphb+0x10b)[0x7f64aebd82db]
+/home/llm/p100-opt/step10/build/bin/libllama.so.1(_ZN13llama_context14process_ubatchERK12llama_ubatch14llm_graph_typeP22llama_memory_context_iR11ggml_status+0x131)[0x7f64aebdb061]
+/home/llm/p100-opt/step10/build/bin/libllama.so.1(_ZN13llama_context6decodeERK15llama_batch_ext+0x94f)[0x7f64aebe8d5f]
+/home/llm/p100-opt/step10/build/bin/libllama-bench-impl.so(+0x1becb)[0x7f64af8d6ecb]
+/home/llm/p100-opt/step10/build/bin/libllama-bench-impl.so(_Z11llama_benchiPPc+0x20e6)[0x7f64af8e2456]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90)[0x7f64af463d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80)[0x7f64af463e40]
+/home/llm/p100-opt/step10/build/bin/llama-bench(+0x1295)[0x55e94e6ff295]
+timeout: the monitored command dumped core
+
+./bench.sh: line 10: 3857810 Aborted                 env $E CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$G timeout 900 ~/p100-opt/$B/build/bin/llama-bench -m $M -ngl 99 -fa 1 "$@" -o json > $O/$T.json 2> $O/$T.err
+ll-tg-r0                   tg128@0        ub512      65.97 +- 2.95
+ll-ub3-r0                  pp384@0        ub3       149.49 +- 0.56
+simple-tg-r0               tg128@0        ub512      52.35 +- 1.53
+simple-ub3-r0              pp384@0        ub3       124.30 +- 0.45
+simple-tg-r1               tg128@0        ub512      52.32 +- 1.56
+simple-ub3-r1              pp384@0        ub3       123.94 +- 0.79
+flat-tg-r1                 tg128@0        ub512      69.42 +- 2.66
+flat-ub3-r1                pp384@0        ub3       157.59 +- 0.66
+ll-tg-r1                   tg128@0        ub512      66.08 +- 2.78
+ll-ub3-r1                  pp384@0        ub3       149.52 +- 0.61
+ll-tg-r2                   tg128@0        ub512      66.03 +- 2.70
+ll-ub3-r2                  pp384@0        ub3       149.05 +- 1.06
+simple-tg-r2               tg128@0        ub512      52.44 +- 1.43
+simple-ub3-r2              pp384@0        ub3       124.31 +- 0.40
+flat-tg-r2                 tg128@0        ub512      69.32 +- 2.79
+flat-ub3-r2                pp384@0        ub3       157.84 +- 0.77
+flat-g0 g0 q16 99.98 t/s acc 0.8133 ms/cycle 26.12 [25.6-26.8] prompt_n max 421 sum 6676 prompt_ms 9557
+flat-g0 rc=0 min clock 1328 maxT 65 VRAM 15749/15749/15749/15749
+flat-g0 CPU clock below 3 GHz: 0 of 91 s
+ll-g0 g0 q16 95.37 t/s acc 0.8133 ms/cycle 27.35 [26.6-29.0] prompt_n max 421 sum 6676 prompt_ms 9706
+ll-g0 rc=0 min clock 1328 maxT 66 VRAM 15749/15749/15749/15749
+ll-g0 CPU clock below 3 GHz: 0 of 94 s
+simple-g0 g0 q16 83.91 t/s acc 0.8263 ms/cycle 31.44 [30.9-32.6] prompt_n max 421 sum 6676 prompt_ms 9508
+simple-g0 rc=0 min clock 1328 maxT 67 VRAM 15749/15749/15749/15749
+simple-g0 CPU clock below 3 GHz: 0 of 102 s
+w1 goes on
+
+[exited with code 0]

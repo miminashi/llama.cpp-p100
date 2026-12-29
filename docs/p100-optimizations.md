@@ -29,7 +29,7 @@ The same model with MTP (K=2). The baseline is the "This fork" build of the tabl
 | 32k | 69.4 t/s | **85.2 t/s** | 1.23x | 1040 t/s | **1484 t/s** | 1.43x |
 | 64k | 63.4 t/s | **79.2 t/s** | 1.25x | 893 t/s | **1440 t/s** | 1.61x |
 
-The prompt numbers include a change of settings (`-ub 512` to `-ub 1344`). With `-ub 512` the speedup is about 1.18x at 32k and 1.33x at 64k (measured once). Generation without MTP did not get faster in this step, and it is 0.6 to 0.9% slower at 32k and 64k.
+The prompt numbers include a change of settings (`-ub 512` to `-ub 1344`). With `-ub 512` the speedup is about 1.18x at 32k and 1.33x at 64k (measured once). Generation without MTP did not get faster in this step, and it is 0.6 to 0.9% slower at 32k and 64k. The reason is `-ub 1344`, not the code: with the same `-ub` there is no difference at 64k.
 
 ### Dense model: compared with upstream
 
@@ -77,8 +77,8 @@ llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 26
 Notes:
 
 - With these settings the 35B model uses about 15.8 GB of VRAM per GPU
-- Qwen4-35B-A3B has a 10.7 GiB embedding table, and by default only the needed rows are read from disk. On a slow disk, generation dropped from 94 to 60 t/s. Load the file into memory first with `cat <gguf> > /dev/null`. `--lazy-mode off` also prevented the drop (measured once)
-- The 27B numbers are from llama-bench with `GGML_CUDA_F16_CACHE_MB=10000`, which uses about 15.4 GB per GPU. Use a lower value for long contexts
+- Qwen4-35B-A3B has a 10.7 GiB embedding table, and by default only the needed rows are read from disk. On a slow disk, generation dropped from 94 to 60 t/s. Load the file into memory first with `cat <gguf> > /dev/null`. `--lazy-mode off` reads the whole table at startup and also prevented the drop (measured once)
+- The 27B numbers are from llama-bench with `GGML_CUDA_F16_CACHE_MB=10000`, which uses about 15.4 GB per GPU. In llama-server with `-c 131072` it uses 16.3 GB, so almost nothing is left. With 8000 it uses 15.1 GB, and a prompt of about 32k went from 517 to 580 t/s (measured once)
 
 ## Why it was slow
 
@@ -118,6 +118,7 @@ Each effect is the A/B result of that step. The base code differs between steps,
 | Change | Effect | Main code |
 |---|---|---|
 | Dedicated allreduce for small data, expert split, CUDA graphs ([figure](#fig-g1)) | Generation on 4 GPUs 32 -> 56 t/s | `allreduce.cu`, `llama-model.cpp`, `ggml-backend-meta.cpp` |
+| Of this, the dedicated allreduce alone | Generation +5% (compared with NCCL and `NCCL_PROTO=LL`), +32% (compared with NCCL and `Simple`) | `allreduce.cu` |
 | Copies of experts and K/V heads in free VRAM ([figure 1](#fig-g2), [figure 2](#fig-g3)) | Prompt processing 1422 -> 1500 t/s | `llama-model.cpp`, `ggml-backend-meta.cpp` |
 | The allreduce reads 16 bytes at a time with overlapping reads | Generation 67.1 -> 69.3 t/s | `allreduce.cu` |
 
@@ -209,7 +210,7 @@ The number of tokens in a draft step is 1 to 4, depending on how many tokens wer
 
 #### Flat AllReduce
 
-The flat AllReduce is an AllReduce for small data (it sums the values of all GPUs and gives every GPU the same result). It helps mainly during generation. Large data still uses the AllReduce of NCCL.
+The flat AllReduce is an AllReduce for small data (it sums the values of all GPUs and gives every GPU the same result). It helps mainly during generation. Large data still uses the AllReduce of NCCL. For NCCL, `LL` is better for generation and `Simple` for prompts, but only one can be set. With flat for the small data, `Simple` does not slow down the generation.
 
 With tensor split, the values of the 4 GPUs are summed several times in each layer. During generation the data is only a few KB, so the setup takes longer than the transfer. This kernel uses host memory that all GPUs can access and finishes in one step. The sequence numbers show that the values of this call have arrived.
 

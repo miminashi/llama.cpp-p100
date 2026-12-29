@@ -1,0 +1,89 @@
+== lazy mode off, cold cache
+cached   0
+lazyoff g0 q16 100.21 t/s acc 0.8133 ms/cycle 26.06 [25.5-27.0] prompt_n max 421 sum 6676 prompt_ms 9460
+lazyoff rc=0 min clock 1328 maxT 53 VRAM 15749/15749/15749/15749
+lazyoff CPU clock below 3 GHz: 4 of 116 s
+total 120 s
+0.46.912.607 I srv  server_run_i: model loaded
+0.46.913.329 I srv  server_on_li: listening on http://localhost:18080
+== 27B server
+27-c40960-m0 pp32 code n 32400 512.1 t/s
+27-c40960-m0 pp32 prose n 32400 514.4 t/s
+27-c40960-m0 g32 q2 43.94 t/s acc 0.0000 ms/cycle 22.76 [22.7-22.8] prompt_n max 18 sum 33 prompt_ms 1333
+27-c40960-m0 rc=0 min clock 1189 maxT 76 VRAM 5241/5241/5241/5241
+27-c40960-m0 CPU clock below 3 GHz: 1 of 151 s
+27-c40960-m4000 pp32 code n 32400 536.7 t/s
+27-c40960-m4000 pp32 prose n 32400 548.9 t/s
+27-c40960-m4000 g32 q2 43.86 t/s acc 0.0000 ms/cycle 22.80 [22.8-22.8] prompt_n max 18 sum 33 prompt_ms 1251
+27-c40960-m4000 rc=0 min clock 1189 maxT 80 VRAM 9411/9411/9411/9411
+27-c40960-m4000 CPU clock below 3 GHz: 2 of 145 s
+27-c40960-m8000 pp32 code n 32400 566.8 t/s
+27-c40960-m8000 HOT, stopped
+urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+27-c40960-m8000 rc=1 min clock 1189 maxT 79 VRAM 13579/13579/13579/13579
+27-c40960-m8000 CPU clock below 3 GHz: 1 of 93 s
+27-c40960-m10000 pp32 code n 32400 582.3 t/s
+27-c40960-m10000 pp32 prose n 32400 614.2 t/s
+27-c40960-m10000 g32 q2 43.90 t/s acc 0.0000 ms/cycle 22.78 [22.8-22.8] prompt_n max 18 sum 33 prompt_ms 1163
+27-c40960-m10000 rc=0 min clock 1189 maxT 80 VRAM 15669/15669/15669/15669
+27-c40960-m10000 CPU clock below 3 GHz: 0 of 134 s
+27-c131072-m0 pp32 code n 32400 517.6 t/s
+27-c131072-m0 pp32 prose n 32400 517.4 t/s
+27-c131072-m0 g32 q2 43.92 t/s acc 0.0000 ms/cycle 22.77 [22.8-22.8] prompt_n max 18 sum 33 prompt_ms 1312
+27-c131072-m0 rc=0 min clock 1189 maxT 80 VRAM 6737/6737/6737/6737
+27-c131072-m0 CPU clock below 3 GHz: 1 of 150 s
+27-c131072-m4000 pp32 code n 32400 540.7 t/s
+27-c131072-m4000 pp32 prose n 32400 551.5 t/s
+27-c131072-m4000 g32 q2 43.90 t/s acc 0.0000 ms/cycle 22.78 [22.8-22.8] prompt_n max 18 sum 33 prompt_ms 1253
+27-c131072-m4000 rc=0 min clock 1189 maxT 80 VRAM 10907/10907/10907/10907
+27-c131072-m4000 CPU clock below 3 GHz: 2 of 144 s
+27-c131072-m8000 pp32 code n 32400 566.9 t/s
+27-c131072-m8000 pp32 prose n 32400 592.5 t/s
+27-c131072-m8000 g32 q2 43.90 t/s acc 0.0000 ms/cycle 22.78 [22.8-22.8] prompt_n max 18 sum 33 prompt_ms 1194
+27-c131072-m8000 rc=0 min clock 1189 maxT 79 VRAM 15075/15075/15075/15075
+27-c131072-m8000 CPU clock below 3 GHz: 0 of 137 s
+27-c131072-m10000 pp32 code n 32400 575.2 t/s
+27-c131072-m10000 pp32 prose n 32400 604.4 t/s
+27-c131072-m10000 g32 q2 43.90 t/s acc 0.0000 ms/cycle 22.78 [22.8-22.8] prompt_n max 18 sum 33 prompt_ms 1170
+27-c131072-m10000 rc=0 min clock 1189 maxT 80 VRAM 16251/16251/16251/16251
+27-c131072-m10000 CPU clock below 3 GHz: 1 of 135 s
+== tg128 at 64k
+b512-r0                    tg128@65536    ub512      58.03 +- 0.41
+   clock avg 1328 min 1328
+   maxT 73C mem 13267MiB
+n512-r0                    tg128@65536    ub512      57.29 +- 0.46
+   clock avg 1328 min 1328
+   maxT 73C mem 16261MiB
+b1344-r0                   tg128@65536    ub1344     57.49 +- 0.49
+   clock avg 1328 min 1252
+   maxT 74C mem 14117MiB
+n1344-r0                   tg128@65536    ub1344     57.64 +- 0.52
+   clock avg 1328 min 1328
+   maxT 74C mem 14117MiB
+n1344-r1                   tg128@65536    ub1344     57.63 +- 0.49
+   clock avg 1328 min 1328
+   maxT 73C mem 14117MiB
+b1344-r1                   tg128@65536    ub1344     57.56 +- 0.51
+   clock avg 1328 min 1328
+   maxT 74C mem 14117MiB
+n512-r1                    tg128@65536    ub512      57.99 +- 0.48
+   clock avg 1328 min 1316
+   maxT 73C mem 13267MiB
+b512-r1                    tg128@65536    ub512      58.03 +- 0.40
+   clock avg 1328 min 1328
+   maxT 73C mem 13267MiB
+b512-r2                    tg128@65536    ub512      58.01 +- 0.39
+   clock avg 1328 min 1328
+   maxT 73C mem 13267MiB
+n512-r2                    tg128@65536    ub512      58.08 +- 0.41
+   clock avg 1328 min 1328
+   maxT 73C mem 13267MiB
+b1344-r2                   tg128@65536    ub1344     57.46 +- 0.56
+   clock avg 1328 min 1316
+   maxT 74C mem 14117MiB
+n1344-r2                   tg128@65536    ub1344     57.61 +- 0.51
+   clock avg 1328 min 1316
+   maxT 73C mem 14117MiB
+ALL DONE
+
+[exited with code 0]

@@ -1,0 +1,15 @@
+flat-tg-r0                 tg128@0        ub512      69.34 +- 2.76
+   clock avg 1328 min 1328
+   maxT 61C mem 11835MiB
+flat-ub3-r0                pp384@0        ub3       157.82 +- 0.64
+   clock avg 1328 min 1328
+   maxT 62C mem 11719MiB
+b512-r3                    tg128@65536    ub512      57.98 +- 0.52
+   clock avg 1328 min 1328
+   maxT 73C mem 13267MiB
+n512-r3                    tg128@65536    ub512      57.68 +- 0.40
+   clock avg 1328 min 1316
+   maxT 73C mem 13267MiB
+ALL DONE
+
+[exited with code 0]
