@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 420" width="840" height="420" font-family="'Noto Sans CJK JP','Hiragino Sans','Yu Gothic',Meiryo,sans-serif" role="img"><title>expert の割り当てと複製</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59626f"/></marker></defs><rect width="840" height="420" fill="#ffffff"/>
+<text x="20" y="26" font-size="14" fill="#1d2430" text-anchor="start" font-weight="700">1. expert を番号ごとに GPU へ割り当て、隣の GPU の分も複製で持つ</text>
+<rect x="20" y="44" width="188" height="76" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="30" y="62" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 0</text>
+<rect x="30" y="72" width="82" height="36" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="71.0" y="95.0" font-size="13" fill="#ffffff" text-anchor="middle">組 A</text>
+<rect x="118" y="72" width="82" height="36" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="159.0" y="95.0" font-size="12" fill="#1d2430" text-anchor="middle">B の複製</text>
+<rect x="224" y="44" width="188" height="76" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="234" y="62" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 1</text>
+<rect x="234" y="72" width="82" height="36" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="275.0" y="95.0" font-size="13" fill="#ffffff" text-anchor="middle">組 B</text>
+<rect x="322" y="72" width="82" height="36" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="363.0" y="95.0" font-size="12" fill="#1d2430" text-anchor="middle">C の複製</text>
+<rect x="428" y="44" width="188" height="76" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="438" y="62" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 2</text>
+<rect x="438" y="72" width="82" height="36" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="479.0" y="95.0" font-size="13" fill="#ffffff" text-anchor="middle">組 C</text>
+<rect x="526" y="72" width="82" height="36" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="567.0" y="95.0" font-size="12" fill="#1d2430" text-anchor="middle">D の複製</text>
+<rect x="632" y="44" width="188" height="76" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="642" y="62" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 3</text>
+<rect x="642" y="72" width="82" height="36" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="683.0" y="95.0" font-size="13" fill="#ffffff" text-anchor="middle">組 D</text>
+<rect x="730" y="72" width="82" height="36" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="771.0" y="95.0" font-size="12" fill="#1d2430" text-anchor="middle">A の複製</text>
+<text x="20" y="156" font-size="14" fill="#1d2430" text-anchor="start" font-weight="700">2. プロンプト処理では、token の偏りをバッチごとにならす (仕事量は例)</text>
+<text x="20" y="190" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">変更前</text>
+<text x="88" y="190" font-size="13" fill="#59626f" text-anchor="start">一番忙しい GPU を、ほかの GPU が待つ</text>
+<text x="20" y="304" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">変更後</text>
+<text x="88" y="304" font-size="13" fill="#59626f" text-anchor="start">隣の組の一部を引き受ける</text>
+<text x="20" y="216" font-size="12" fill="#59626f" text-anchor="start">GPU 0</text>
+<rect x="70" y="204" width="300.0" height="16" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="20" y="332" font-size="12" fill="#59626f" text-anchor="start">GPU 0</text>
+<rect x="70" y="320" width="150.0" height="16" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="430" y="216" font-size="12" fill="#59626f" text-anchor="start">GPU 1</text>
+<rect x="480" y="204" width="90.0" height="16" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="430" y="332" font-size="12" fill="#59626f" text-anchor="start">GPU 1</text>
+<rect x="480" y="320" width="90.0" height="16" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="570.0" y="320" width="60.0" height="16" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="20" y="244" font-size="12" fill="#59626f" text-anchor="start">GPU 2</text>
+<rect x="70" y="232" width="135.0" height="16" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="20" y="360" font-size="12" fill="#59626f" text-anchor="start">GPU 2</text>
+<rect x="70" y="348" width="75.0" height="16" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="145.0" y="348" width="75.0" height="16" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="430" y="244" font-size="12" fill="#59626f" text-anchor="start">GPU 3</text>
+<rect x="480" y="232" width="75.0" height="16" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="430" y="360" font-size="12" fill="#59626f" text-anchor="start">GPU 3</text>
+<rect x="480" y="348" width="0.0" height="16" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="480.0" y="348" width="150.0" height="16" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="20" y="398" font-size="12" fill="#59626f" text-anchor="start">濃い青: 自分の組、薄い青: 複製で引き受けた分。生成のような少数の token では、複製を使わない</text></svg>

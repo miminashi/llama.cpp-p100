@@ -96,32 +96,138 @@ Each effect is the A/B result of that step. The base code differs between steps,
 
 | Change | Effect | Main code |
 |---|---|---|
-| Computes the MoE matrix products in one launch | Prompt processing 1037 -> 1312 t/s (includes `NCCL_PROTO=Simple`) | `mmid-nodp4a.cu` |
-| fp16 matrix-vector products ([source](#sources)) and Q6_K in the batched products | Prompt processing 1347 -> 1428 t/s | `mmvq-gp100.cu`, `mmid-nodp4a.cu` |
+| Computes the MoE matrix products in one launch ([figure](#fig-k2)) | Prompt processing 1037 -> 1312 t/s (includes `NCCL_PROTO=Simple`) | `mmid-nodp4a.cu` |
+| fp16 matrix-vector products ([source](#sources)) and Q6_K in the batched products ([figure](#fig-k1)) | Prompt processing 1347 -> 1428 t/s | `mmvq-gp100.cu`, `mmid-nodp4a.cu` |
 | Computes the MoE with fp16 for a few tokens | Generation 57.6 -> 62.7 t/s | `mmid-nodp4a.cu`, `mmvq-gp100.cu` |
 | Fuses norm + activation conversion, and gate / up / GLU | Generation 62.5 -> 65.7 t/s | `fusion.cu`, `mmvq-gp100.cu` |
 | Hyper-connections without 64-bit divisions and repeated reads | Prompt processing +2.9% and +1.6% | `dsv4-hc.cu` |
-| Sparse attention computes only the selected rows | Prompt processing (llama-server, `-ub 512`, includes the MTP changes): about 1.18x at 32k, 1.33x at 64k | `fattn-tile.cuh`, `fattn.cu` |
-| Keeps transposed fp16 copies of the weights in free VRAM | 27B prompt processing 606 -> 752 t/s (measured once) | `f16-cache.cu`, `mm.cu` |
+| Sparse attention computes only the selected rows ([figure](#fig-k3)) | Prompt processing (llama-server, `-ub 512`, includes the MTP changes): about 1.18x at 32k, 1.33x at 64k | `fattn-tile.cuh`, `fattn.cu` |
+| Keeps transposed fp16 copies of the weights in free VRAM ([figure](#fig-k4)) | 27B prompt processing 606 -> 752 t/s (measured once) | `f16-cache.cu`, `mm.cu` |
 
 ### 2. Less waiting, and MTP
 
 | Change | Effect | Main code |
 |---|---|---|
-| Input uploads do not wait for the GPU | Generation 66.0 -> 67.0 t/s | `ggml-cuda.cu` |
-| Merges the MTP catch-up with the next draft, and computes only K and V in the MTP layer during the prompt | Not measured alone | `common/speculative.cpp`, `llama-graph.cpp` |
+| Input uploads do not wait for the GPU ([figure](#fig-l2)) | Generation 66.0 -> 67.0 t/s | `ggml-cuda.cu` |
+| Merges the MTP catch-up with the next draft, and computes only K and V in the MTP layer during the prompt ([figure 1](#fig-l3), [figure 2](#fig-l4)) | Not measured alone | `common/speculative.cpp`, `llama-graph.cpp` |
 | Fewer sampling candidates, shorter copies of the split states | One generation cycle 30.1 -> 27.0 ms (measured once) | `common/sampling.cpp`, `ggml-backend-meta.cpp` |
-| Constant shape for the MTP drafts, so CUDA graphs are not rebuilt | One generation cycle 27.8 -> 26.3 ms | `common/speculative.cpp` |
+| Constant shape for the MTP drafts, so CUDA graphs are not rebuilt ([figure](#fig-l5)) | One generation cycle 27.8 -> 26.3 ms | `common/speculative.cpp` |
 
 ### 3. Sharing work between GPUs
 
 | Change | Effect | Main code |
 |---|---|---|
-| Dedicated allreduce for small data, expert split, CUDA graphs | Generation on 4 GPUs 32 -> 56 t/s | `allreduce.cu`, `llama-model.cpp`, `ggml-backend-meta.cpp` |
-| Copies of experts and K/V heads in free VRAM | Prompt processing 1422 -> 1500 t/s | `llama-model.cpp`, `ggml-backend-meta.cpp` |
+| Dedicated allreduce for small data, expert split, CUDA graphs ([figure](#fig-g1)) | Generation on 4 GPUs 32 -> 56 t/s | `allreduce.cu`, `llama-model.cpp`, `ggml-backend-meta.cpp` |
+| Copies of experts and K/V heads in free VRAM ([figure 1](#fig-g2), [figure 2](#fig-g3)) | Prompt processing 1422 -> 1500 t/s | `llama-model.cpp`, `ggml-backend-meta.cpp` |
 | The allreduce reads 16 bytes at a time with overlapping reads | Generation 67.1 -> 69.3 t/s | `allreduce.cu` |
 
 For bare file names, `ggml-backend-meta.cpp` is in `ggml/src/`, `llama-model.cpp` and `llama-graph.cpp` are in `src/`, and the others are in `ggml/src/ggml-cuda/`.
+
+## How it works
+
+The figures show the ideas. Bars without numbers do not match real times. Orange marks the cost that was removed, or data that is separate for each GPU. Blue marks the work after the change.
+
+### Figures: 1. Compute kernels
+
+<a id="fig-k1"></a>
+
+#### Dot product with fp16
+
+The P100 has no int8 dot product instruction (dp4a), so the original kernel multiplies integers one byte at a time. But one fp16 multiply-add instruction computes 2 products. By only moving bytes, the weights become very small (subnormal) fp16 numbers without any error. The input is converted to fp16 with one scale per 32 values, so it cannot overflow.
+
+![Dot product with fp16](p100-images/k1_fp16_en.svg)
+
+<a id="fig-k2"></a>
+
+#### All experts in one launch
+
+During a prompt, the number of tokens for each expert changes every time. Before, the CPU read the expert numbers and launched a product for each expert. Now the GPU counts them and makes a table of the work. There is no wait for the CPU, and one matrix product needs one launch.
+
+![All experts in one launch](p100-images/k2_one_launch_en.svg)
+
+<a id="fig-k3"></a>
+
+#### Attention over the selected rows only
+
+Some layers of this model select at most 2051 rows of the context for each token. The kernel that the P100 used before read the whole context, and a mask dropped the other rows. The gain grows with the context. For short contexts (below about 4096 rows) the old kernel is still used.
+
+![Attention over the selected rows only](p100-images/k3_sparse_en.svg)
+
+<a id="fig-k4"></a>
+
+#### fp16 copies of the weights in free VRAM
+
+For prompts of dense models, the quantized weights were expanded to fp16 before every cuBLAS product. If the expanded weights stay in VRAM, this step is not needed. If they are also transposed, the cuBLAS product itself is faster.
+
+![fp16 copies of the weights in free VRAM](p100-images/k4_f16_cache_en.svg)
+
+### Figures: 2. Less waiting, and MTP
+
+<a id="fig-l1"></a>
+
+#### Record the steps and replay them
+
+CUDA graphs record a list of kernels and run all of it with one call. They were disabled on Pascal, and `GGML_CUDA_GRAPHS_PRE_VOLTA=1` enables them. The effect is part of the first row of "Sharing work between GPUs".
+
+![Record the steps and replay them](p100-images/l1_graphs_en.svg)
+
+<a id="fig-l2"></a>
+
+#### Input uploads without waiting
+
+Before each decode there are 50 to 70 small uploads, such as positions and masks. The CPU waited for each of them. Now they are copied to a ring buffer in host memory and sent on a separate stream.
+
+![Input uploads without waiting](p100-images/l2_async_input_en.svg)
+
+<a id="fig-l3"></a>
+
+#### The catch-up joins the next draft
+
+After the check, the MTP layer must read the accepted tokens to catch up with the main model. It runs again very soon for the next draft, so it reads them at that time.
+
+![The catch-up joins the next draft](p100-images/l3_catch_up_en.svg)
+
+<a id="fig-l4"></a>
+
+#### The MTP layer while reading a prompt
+
+In the middle of a prompt nobody uses the output of the MTP layer. It computes only K and V (and the keys for the row selection), which the later drafts need.
+
+![The MTP layer while reading a prompt](p100-images/l4_prefill_en.svg)
+
+<a id="fig-l5"></a>
+
+#### A constant shape for the drafts
+
+The number of tokens in a draft step is 1 to 4, depending on how many tokens were accepted. When it changes, the list of steps and the CUDA graphs are made again. With always 4 tokens (K+2) they are reused. The generated text was the same before and after for all 32 questions that were compared.
+
+![A constant shape for the drafts](p100-images/l5_constant_shape_en.svg)
+
+### Figures: 3. Sharing work between GPUs
+
+<a id="fig-g1"></a>
+
+#### Flat AllReduce
+
+With tensor split, the values of the 4 GPUs are summed several times in each layer. During generation the data is only a few KB, so the setup takes longer than the transfer. This kernel uses host memory that all GPUs can access and finishes in one step. The sequence numbers show that the values of this call have arrived.
+
+![Flat AllReduce](p100-images/g1_flat_en.svg)
+
+<a id="fig-g2"></a>
+
+#### Assignment and copies of the experts
+
+If every expert is cut into parts, all GPUs work on all experts in use, in many small products. With whole experts there are fewer products, but the GPU with the popular experts gets more work. A GPU that also has the experts of the next GPU can take a part of that work. All GPUs see the same expert numbers and compute the same balance, so no extra communication is needed.
+
+![Assignment and copies of the experts](p100-images/g2_experts_en.svg)
+
+<a id="fig-g3"></a>
+
+#### Sharing the attention over 4 GPUs
+
+Tensor split assigns whole K/V heads. This model has 2 of them, so only 2 of the 4 GPUs computed. With each K/V head on 2 GPUs, the Q heads can be split into 4 parts.
+
+![Sharing the attention over 4 GPUs](p100-images/g3_heads_en.svg)
 
 ## Detailed records (Japanese)
 

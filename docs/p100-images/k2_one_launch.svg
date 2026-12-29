@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 400" width="840" height="400" font-family="'Noto Sans CJK JP','Hiragino Sans','Yu Gothic',Meiryo,sans-serif" role="img"><title>MoE の計算を 1 回の起動にまとめる</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59626f"/></marker></defs><rect width="840" height="400" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">変更前</text>
+<text x="88" y="26" font-size="13" fill="#59626f" text-anchor="start">CPU が expert の番号を読み、expert ごとに計算を起動する</text>
+<rect x="20" y="46" width="130" height="50" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="85.0" y="67.0" font-size="13" fill="#1d2430" text-anchor="middle">GPU: 番号を</text>
+<text x="85.0" y="85.0" font-size="13" fill="#1d2430" text-anchor="middle">決める</text>
+<line x1="152" y1="71" x2="178" y2="71" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="182" y="46" width="140" height="50" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="252.0" y="67.0" font-size="13" fill="#1d2430" text-anchor="middle">CPU: 待って</text>
+<text x="252.0" y="85.0" font-size="13" fill="#1d2430" text-anchor="middle">番号を読む</text>
+<line x1="324" y1="71" x2="350" y2="71" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="354" y="46" width="92" height="50" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="400.0" y="76.0" font-size="13" fill="#1d2430" text-anchor="middle">expert 3</text>
+<rect x="458" y="46" width="92" height="50" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="504.0" y="76.0" font-size="13" fill="#1d2430" text-anchor="middle">expert 17</text>
+<rect x="562" y="46" width="92" height="50" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="608.0" y="76.0" font-size="13" fill="#1d2430" text-anchor="middle">expert 42</text>
+<rect x="666" y="46" width="92" height="50" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="712.0" y="76.0" font-size="13" fill="#1d2430" text-anchor="middle">expert 58</text>
+<text x="790" y="77" font-size="18" fill="#59626f" text-anchor="middle">...</text>
+<text x="354" y="118" font-size="12" fill="#59626f" text-anchor="start">使う expert の数だけ起動する</text>
+<line x1="20" y1="142" x2="820" y2="142" stroke="#b8bec7" stroke-width="1.2"/>
+<text x="20" y="174" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">変更後</text>
+<text x="88" y="174" font-size="13" fill="#59626f" text-anchor="start">GPU が仕事の表を作り、全 expert を 1 回の起動で計算する</text>
+<rect x="20" y="194" width="130" height="50" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="85.0" y="215.0" font-size="13" fill="#1d2430" text-anchor="middle">GPU: 番号を</text>
+<text x="85.0" y="233.0" font-size="13" fill="#1d2430" text-anchor="middle">決める</text>
+<line x1="152" y1="219" x2="178" y2="219" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="182" y="194" width="140" height="50" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="252.0" y="215.0" font-size="13" fill="#1d2430" text-anchor="middle">GPU: 数えて</text>
+<text x="252.0" y="233.0" font-size="13" fill="#1d2430" text-anchor="middle">表を作る</text>
+<line x1="324" y1="219" x2="350" y2="219" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="354" y="190" width="466" height="188" rx="4" fill="#ffffff" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="366" y="210" font-size="13" fill="#2f6fb5" text-anchor="start" font-weight="700">1 回の起動</text>
+<text x="366" y="230" font-size="12" fill="#59626f" text-anchor="start">表の 1 行 = 1 つの expert の、最大 16 token 分</text>
+<text x="366" y="259" font-size="12" fill="#1d2430" text-anchor="start">expert 3</text>
+<rect x="440" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="462" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="484" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="506" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="528" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="550" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="572" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="594" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="616" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="638" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="660" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="682" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="704" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="726" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="748" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="770" y="245" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="366" y="291" font-size="12" fill="#1d2430" text-anchor="start">expert 3</text>
+<rect x="440" y="277" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="462" y="277" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="484" y="277" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="506" y="277" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="528" y="277" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="550" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="572" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="594" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="616" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="638" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="660" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="682" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="704" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="726" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="748" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="770" y="277" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<text x="366" y="323" font-size="12" fill="#1d2430" text-anchor="start">expert 17</text>
+<rect x="440" y="309" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="462" y="309" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="484" y="309" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="506" y="309" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="528" y="309" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="550" y="309" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="572" y="309" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="594" y="309" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="616" y="309" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="638" y="309" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="660" y="309" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="682" y="309" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="704" y="309" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="726" y="309" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="748" y="309" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="770" y="309" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<text x="366" y="355" font-size="12" fill="#1d2430" text-anchor="start">expert 42</text>
+<rect x="440" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="462" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="484" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="506" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="528" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="550" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="572" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="594" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="616" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="638" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="660" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="682" y="341" width="18" height="18" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="704" y="341" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="726" y="341" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="748" y="341" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<rect x="770" y="341" width="18" height="18" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5"/>
+<text x="20" y="292" font-size="12" fill="#59626f" text-anchor="start">重みは fp32 / fp16 に戻して</text>
+<text x="20" y="310" font-size="12" fill="#59626f" text-anchor="start">レジスタに置き、同じ行の</text>
+<text x="20" y="328" font-size="12" fill="#59626f" text-anchor="start">token 全部で使い回す</text></svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 340" width="840" height="340" font-family="'Noto Sans CJK JP','Hiragino Sans','Yu Gothic',Meiryo,sans-serif" role="img"><title>attention を 4 枚で分担する</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59626f"/></marker></defs><rect width="840" height="340" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">変更前</text>
+<text x="88" y="26" font-size="13" fill="#59626f" text-anchor="start">K/V head が 2 個なので、4 枚のうち 2 枚だけが計算する</text>
+<text x="20" y="182" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">変更後</text>
+<text x="88" y="182" font-size="13" fill="#59626f" text-anchor="start">K/V head を 2 枚ずつに複製し、Q head を 4 等分する</text>
+<line x1="20" y1="150" x2="820" y2="150" stroke="#b8bec7" stroke-width="1.2"/>
+<rect x="20" y="44" width="188" height="90" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="30" y="62" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 0</text>
+<rect x="30" y="70" width="168" height="24" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="114.0" y="87.0" font-size="12" fill="#ffffff" text-anchor="middle">K/V head 0</text>
+<rect x="30" y="100" width="168" height="24" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="114.0" y="117.0" font-size="12" fill="#1d2430" text-anchor="middle">Q head の 1/2</text>
+<rect x="20" y="200" width="188" height="90" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="30" y="218" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 0</text>
+<rect x="30" y="226" width="168" height="24" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="114.0" y="243.0" font-size="12" fill="#ffffff" text-anchor="middle">K/V head 0</text>
+<rect x="30" y="256" width="168" height="24" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="114.0" y="273.0" font-size="12" fill="#1d2430" text-anchor="middle">Q head の 1/4</text>
+<rect x="224" y="44" width="188" height="90" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="234" y="62" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 1</text>
+<rect x="234" y="70" width="168" height="24" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="318.0" y="87.0" font-size="12" fill="#ffffff" text-anchor="middle">K/V head 1</text>
+<rect x="234" y="100" width="168" height="24" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="318.0" y="117.0" font-size="12" fill="#1d2430" text-anchor="middle">Q head の 1/2</text>
+<rect x="224" y="200" width="188" height="90" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="234" y="218" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 1</text>
+<rect x="234" y="226" width="168" height="24" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="318.0" y="243.0" font-size="12" fill="#1d2430" text-anchor="middle">K/V head 0 (複製)</text>
+<rect x="234" y="256" width="168" height="24" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="318.0" y="273.0" font-size="12" fill="#1d2430" text-anchor="middle">Q head の 1/4</text>
+<rect x="428" y="44" width="188" height="90" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="438" y="62" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 2</text>
+<text x="522" y="98" font-size="13" fill="#9aa1ab" text-anchor="middle">仕事なし</text>
+<rect x="428" y="200" width="188" height="90" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="438" y="218" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 2</text>
+<rect x="438" y="226" width="168" height="24" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="522.0" y="243.0" font-size="12" fill="#ffffff" text-anchor="middle">K/V head 1</text>
+<rect x="438" y="256" width="168" height="24" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="522.0" y="273.0" font-size="12" fill="#1d2430" text-anchor="middle">Q head の 1/4</text>
+<rect x="632" y="44" width="188" height="90" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="642" y="62" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 3</text>
+<text x="726" y="98" font-size="13" fill="#9aa1ab" text-anchor="middle">仕事なし</text>
+<rect x="632" y="200" width="188" height="90" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="642" y="218" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">GPU 3</text>
+<rect x="642" y="226" width="168" height="24" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="726.0" y="243.0" font-size="12" fill="#1d2430" text-anchor="middle">K/V head 1 (複製)</text>
+<rect x="642" y="256" width="168" height="24" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="726.0" y="273.0" font-size="12" fill="#1d2430" text-anchor="middle">Q head の 1/4</text>
+<text x="20" y="318" font-size="13" fill="#59626f" text-anchor="start">一番忙しい GPU の仕事が半分になる</text></svg>

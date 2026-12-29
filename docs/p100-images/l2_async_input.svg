@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 300" width="840" height="300" font-family="'Noto Sans CJK JP','Hiragino Sans','Yu Gothic',Meiryo,sans-serif" role="img"><title>入力の書き込みで待たない</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59626f"/></marker></defs><rect width="840" height="300" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">変更前</text>
+<text x="88" y="26" font-size="13" fill="#59626f" text-anchor="start">小さい入力を 1 つ送るたびに、CPU が完了を待つ (1 回の計算で 50-70 回)</text>
+<text x="20" y="66" font-size="13" fill="#1d2430" text-anchor="start">CPU</text>
+<rect x="70" y="46" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="87.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="106" y="46" width="54" height="32" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="133.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">待つ</text>
+<rect x="166" y="46" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="183.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="202" y="46" width="54" height="32" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="229.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">待つ</text>
+<rect x="262" y="46" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="279.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="298" y="46" width="54" height="32" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="325.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">待つ</text>
+<rect x="358" y="46" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="375.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="394" y="46" width="54" height="32" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="421.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">待つ</text>
+<rect x="454" y="46" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="471.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="490" y="46" width="54" height="32" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="517.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">待つ</text>
+<rect x="550" y="46" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="567.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="586" y="46" width="54" height="32" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="613.0" y="67.0" font-size="11" fill="#1d2430" text-anchor="middle">待つ</text>
+<line x1="648" y1="62" x2="672" y2="62" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="676" y="46" width="144" height="32" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="748.0" y="67.0" font-size="13" fill="#ffffff" text-anchor="middle">GPU の計算</text>
+<line x1="20" y1="108" x2="820" y2="108" stroke="#b8bec7" stroke-width="1.2"/>
+<text x="20" y="140" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">変更後</text>
+<text x="88" y="140" font-size="13" fill="#59626f" text-anchor="start">入力をホストメモリに写して送り始めるだけで、CPU は次へ進む</text>
+<text x="20" y="180" font-size="13" fill="#1d2430" text-anchor="start">CPU</text>
+<rect x="70" y="160" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="87.0" y="181.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="107" y="160" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="124.0" y="181.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="144" y="160" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="161.0" y="181.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="181" y="160" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="198.0" y="181.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="218" y="160" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="235.0" y="181.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="255" y="160" width="34" height="32" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="272.0" y="181.0" font-size="11" fill="#1d2430" text-anchor="middle">送</text>
+<rect x="294" y="160" width="150" height="32" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="369.0" y="181.0" font-size="13" fill="#1d2430" text-anchor="middle">計算を発行</text>
+<text x="20" y="226" font-size="13" fill="#1d2430" text-anchor="start">転送</text>
+<rect x="110" y="206" width="212" height="32" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="216" y="226" font-size="12" fill="#1d2430" text-anchor="middle">専用のストリーム</text>
+<text x="20" y="272" font-size="13" fill="#1d2430" text-anchor="start">GPU</text>
+<rect x="332" y="252" width="144" height="32" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="404.0" y="273.0" font-size="13" fill="#ffffff" text-anchor="middle">GPU の計算</text>
+<line x1="316" y1="240" x2="338" y2="252" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="490" y="272" font-size="12" fill="#59626f" text-anchor="start">転送の完了は GPU の側で待つ</text></svg>

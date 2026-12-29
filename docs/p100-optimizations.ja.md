@@ -96,32 +96,138 @@ llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 26
 
 | 内容 | 効果 | 主なコード |
 |---|---|---|
-| MoE の行列積を 1 回の起動にまとめて計算する | プロンプト処理 1037 -> 1312 t/s (`NCCL_PROTO=Simple` を含む) | `mmid-nodp4a.cu` |
-| fp16 の行列ベクトル積 ([出典](#出典)) と、Q6_K の一括処理 | プロンプト処理 1347 -> 1428 t/s | `mmvq-gp100.cu`、`mmid-nodp4a.cu` |
+| MoE の行列積を 1 回の起動にまとめて計算する ([図](#fig-k2)) | プロンプト処理 1037 -> 1312 t/s (`NCCL_PROTO=Simple` を含む) | `mmid-nodp4a.cu` |
+| fp16 の行列ベクトル積 ([出典](#出典)) と、Q6_K の一括処理 ([図](#fig-k1)) | プロンプト処理 1347 -> 1428 t/s | `mmvq-gp100.cu`、`mmid-nodp4a.cu` |
 | 少数 token の MoE を fp16 で計算する | 生成 57.6 -> 62.7 t/s | `mmid-nodp4a.cu`、`mmvq-gp100.cu` |
 | 正規化と活性の変換、gate / up / GLU をまとめる | 生成 62.5 -> 65.7 t/s | `fusion.cu`、`mmvq-gp100.cu` |
 | 超接続の計算で、64 bit の除算と重複した読み出しをなくす | プロンプト処理 +2.9%、+1.6% | `dsv4-hc.cu` |
-| 疎な attention で、選ばれた行だけを計算する | プロンプト処理 (llama-server、`-ub 512`、MTP の変更を含む): 32k で約 1.18 倍、64k で約 1.33 倍 | `fattn-tile.cuh`、`fattn.cu` |
-| 重みを fp16 に展開し、転置して余った VRAM に置く | 27B のプロンプト処理 606 -> 752 t/s (1 回の計測) | `f16-cache.cu`、`mm.cu` |
+| 疎な attention で、選ばれた行だけを計算する ([図](#fig-k3)) | プロンプト処理 (llama-server、`-ub 512`、MTP の変更を含む): 32k で約 1.18 倍、64k で約 1.33 倍 | `fattn-tile.cuh`、`fattn.cu` |
+| 重みを fp16 に展開し、転置して余った VRAM に置く ([図](#fig-k4)) | 27B のプロンプト処理 606 -> 752 t/s (1 回の計測) | `f16-cache.cu`、`mm.cu` |
 
 ### 2. 待ち時間の削減と MTP
 
 | 内容 | 効果 | 主なコード |
 |---|---|---|
-| 入力の書き込みで GPU を待たない | 生成 66.0 -> 67.0 t/s | `ggml-cuda.cu` |
-| MTP の「追いつき」を次の下書きとまとめ、プロンプト処理中の MTP 層は K と V だけを計算する | 単独の値は未計測 | `common/speculative.cpp`、`llama-graph.cpp` |
+| 入力の書き込みで GPU を待たない ([図](#fig-l2)) | 生成 66.0 -> 67.0 t/s | `ggml-cuda.cu` |
+| MTP の「追いつき」を次の下書きとまとめ、プロンプト処理中の MTP 層は K と V だけを計算する ([図 1](#fig-l3), [図 2](#fig-l4)) | 単独の値は未計測 | `common/speculative.cpp`、`llama-graph.cpp` |
 | サンプリングの候補を減らし、分割状態のコピーを短くする | 生成の 1 周期 30.1 -> 27.0 ms (1 回の計測) | `common/sampling.cpp`、`ggml-backend-meta.cpp` |
-| MTP の下書きの形をそろえ、CUDA graphs の作り直しをなくす | 生成の 1 周期 27.8 -> 26.3 ms | `common/speculative.cpp` |
+| MTP の下書きの形をそろえ、CUDA graphs の作り直しをなくす ([図](#fig-l5)) | 生成の 1 周期 27.8 -> 26.3 ms | `common/speculative.cpp` |
 
 ### 3. 複数 GPU での分担
 
 | 内容 | 効果 | 主なコード |
 |---|---|---|
-| 小さいデータの集計の自作、expert の分割、CUDA graphs | 4 GPU の生成 32 -> 56 t/s | `allreduce.cu`、`llama-model.cpp`、`ggml-backend-meta.cpp` |
-| expert と K/V head の複製を余った VRAM に置く | プロンプト処理 1422 -> 1500 t/s | `llama-model.cpp`、`ggml-backend-meta.cpp` |
+| 小さいデータの集計の自作、expert の分割、CUDA graphs ([図](#fig-g1)) | 4 GPU の生成 32 -> 56 t/s | `allreduce.cu`、`llama-model.cpp`、`ggml-backend-meta.cpp` |
+| expert と K/V head の複製を余った VRAM に置く ([図 1](#fig-g2), [図 2](#fig-g3)) | プロンプト処理 1422 -> 1500 t/s | `llama-model.cpp`、`ggml-backend-meta.cpp` |
 | 集計の読み出しを 16 バイト単位で同時に出す | 生成 67.1 -> 69.3 t/s | `allreduce.cu` |
 
 ファイル名だけのものは、`ggml-backend-meta.cpp` が `ggml/src/`、`llama-model.cpp` と `llama-graph.cpp` が `src/`、それ以外は `ggml/src/ggml-cuda/` にあります。
+
+## 仕組みの図解
+
+図は考え方を示すもので、目盛りや数値のない棒の長さは実際の時間とは一致しません。橙は変更前のむだや待ち、または別々に持つデータ、青は変更後の計算を表します。
+
+### 図解: 1. 計算カーネル
+
+<a id="fig-k1"></a>
+
+#### fp16 で内積を計算する
+
+P100 には int8 の内積命令 (dp4a) がないため、元のカーネルは整数の積を 1 バイトずつ計算していました。一方、fp16 の積和命令は 1 回で 2 個の積を計算できます。重みは、バイトを並べ替えるだけで fp16 の非常に小さい数 (非正規化数) として正確に表せます。入力は 32 個ごとに桁あふれしない倍率を掛けて fp16 にします。
+
+![fp16 で内積を計算する](p100-images/k1_fp16.svg)
+
+<a id="fig-k2"></a>
+
+#### MoE の計算を 1 回の起動にまとめる
+
+プロンプト処理では、どの expert に何個の token が来るかが毎回変わります。以前は CPU がその番号を読み、expert ごとに計算を起動していました。今は GPU が番号を数えて仕事の表を作るので、CPU を待たず、1 つの行列積が 1 回の起動で済みます。
+
+![MoE の計算を 1 回の起動にまとめる](p100-images/k2_one_launch.svg)
+
+<a id="fig-k3"></a>
+
+#### 選ばれた行だけの attention
+
+このモデルの一部の層は、token ごとに文脈の中から最大 2051 行だけを選んで attention を計算します。以前の P100 用カーネルは、文脈の全体を読んでから、選ばれなかった行を mask で捨てていました。文脈が長いほど差が広がります。文脈が短いとき (目安は 4096 行未満) は、これまでのカーネルを使います。
+
+![選ばれた行だけの attention](p100-images/k3_sparse.svg)
+
+<a id="fig-k4"></a>
+
+#### fp16 の重みを VRAM に置いておく
+
+密なモデルのプロンプト処理では、cuBLAS で計算する前に、量子化された重みを毎回 fp16 に展開していました。展開した重みを残しておけば、この手間がなくなります。さらに転置しておくと、cuBLAS の行列積そのものも速くなります。
+
+![fp16 の重みを VRAM に置いておく](p100-images/k4_f16_cache.svg)
+
+### 図解: 2. 待ち時間の削減と MTP
+
+<a id="fig-l1"></a>
+
+#### 手順を記録して再生する
+
+CUDA graphs は、カーネルの並びを記録しておき、1 回の呼び出しで全部を実行する機能です。Pascal では無効だったので、`GGML_CUDA_GRAPHS_PRE_VOLTA=1` で使えるようにしました。効果は、下の「複数 GPU での分担」の 1 行目に含まれます。
+
+![手順を記録して再生する](p100-images/l1_graphs.svg)
+
+<a id="fig-l2"></a>
+
+#### 入力の書き込みで待たない
+
+1 回の計算の前に、位置や mask などの小さい入力を 50〜70 回書き込みます。以前は 1 回ごとに CPU が完了を待っていました。今はホストメモリの輪状の置き場に写し、専用のストリームで送ります。
+
+![入力の書き込みで待たない](p100-images/l2_async_input.svg)
+
+<a id="fig-l3"></a>
+
+#### MTP の追いつきを次の下書きにまとめる
+
+MTP の層は、検証で確定した token を読んで、本体に追いつく必要があります。どうせ次の下書きですぐに動かすので、そのときに一緒に読ませます。
+
+![MTP の追いつきを次の下書きにまとめる](p100-images/l3_catch_up.svg)
+
+<a id="fig-l4"></a>
+
+#### プロンプトを読む間の MTP の層
+
+プロンプトの途中では、MTP の層の出力を誰も使いません。後の下書きで使う K と V (と、行の選択に使うキー) だけを計算します。
+
+![プロンプトを読む間の MTP の層](p100-images/l4_prefill.svg)
+
+<a id="fig-l5"></a>
+
+#### 下書きの形をそろえる
+
+下書きで計算する token の数は、直前に確定した数によって 1〜4 個と変わります。数が変わると、計算の手順と CUDA graphs を作り直します。常に 4 個 (K+2 個) にそろえると、同じ手順を使い回せます。32 問で比べた生成文は、変更の前後ですべて同じでした。
+
+![下書きの形をそろえる](p100-images/l5_constant_shape.svg)
+
+### 図解: 3. 複数 GPU での分担
+
+<a id="fig-g1"></a>
+
+#### flat 集計
+
+tensor 分割では、層の途中で何度も 4 枚の値を合計します。生成のときのデータは数 KB しかなく、転送よりも段取りの時間が目立ちます。そこで、全 GPU が読み書きできるホストメモリを使い、1 段で終わらせます。通番は、今回の値がそろったことを確かめるための番号です。
+
+![flat 集計](p100-images/g1_flat.svg)
+
+<a id="fig-g2"></a>
+
+#### expert の割り当てと複製
+
+expert を細かく切ると、どの GPU も使う expert の全部に手を付けることになり、小さな計算が増えます。丸ごと割り当てると計算の数は減りますが、今度は人気のある expert を持つ GPU に仕事が偏ります。隣の GPU の expert も持っておけば、仕事の一部を引き受けられます。どの GPU も同じ番号を見て同じ分け方を計算するので、相談の通信は要りません。
+
+![expert の割り当てと複製](p100-images/g2_experts.svg)
+
+<a id="fig-g3"></a>
+
+#### attention を 4 枚で分担する
+
+tensor 分割は K/V head を単位に割り当てます。このモデルの K/V head は 2 個なので、4 枚のうち 2 枚だけが計算していました。K/V head を 2 枚ずつに持たせれば、Q head を 4 等分できます。
+
+![attention を 4 枚で分担する](p100-images/g3_heads.svg)
 
 ## 詳しい記録
 

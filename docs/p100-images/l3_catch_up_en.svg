@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 260" width="840" height="260" font-family="'Noto Sans CJK JP','Hiragino Sans','Yu Gothic',Meiryo,sans-serif" role="img"><title>The catch-up joins the next draft</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59626f"/></marker></defs><rect width="840" height="260" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">Before</text>
+<text x="88" y="26" font-size="13" fill="#59626f" text-anchor="start">After the check, the MTP layer reads the accepted tokens in a separate step</text>
+<rect x="20" y="46" width="106" height="44" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="73.0" y="73.0" font-size="13" fill="#1d2430" text-anchor="middle">draft 1</text>
+<rect x="130" y="46" width="106" height="44" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="183.0" y="73.0" font-size="13" fill="#1d2430" text-anchor="middle">draft 2</text>
+<rect x="240" y="46" width="316" height="44" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="398.0" y="73.0" font-size="13" fill="#1d2430" text-anchor="middle">verify 3 tokens</text>
+<rect x="560" y="46" width="106" height="44" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="613.0" y="73.0" font-size="13" fill="#1d2430" text-anchor="middle">catch-up</text>
+<text x="676" y="72" font-size="13" fill="#59626f" text-anchor="start">MTP runs 3 times</text>
+<line x1="20" y1="122" x2="820" y2="122" stroke="#b8bec7" stroke-width="1.2"/>
+<text x="20" y="154" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">After</text>
+<text x="88" y="154" font-size="13" fill="#59626f" text-anchor="start">The accepted tokens are read together with the next draft 1</text>
+<rect x="20" y="174" width="120" height="44" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="80.0" y="192.0" font-size="12" fill="#1d2430" text-anchor="middle">catch-up</text>
+<text x="80.0" y="210.0" font-size="12" fill="#1d2430" text-anchor="middle">+ draft 1</text>
+<rect x="144" y="174" width="106" height="44" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="197.0" y="201.0" font-size="12" fill="#1d2430" text-anchor="middle">draft 2</text>
+<rect x="254" y="174" width="316" height="44" rx="4" fill="#ffffff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="412.0" y="201.0" font-size="12" fill="#1d2430" text-anchor="middle">verify 3 tokens</text>
+<text x="580" y="200" font-size="13" fill="#59626f" text-anchor="start">MTP runs 2 times</text>
+<text x="20" y="246" font-size="12" fill="#59626f" text-anchor="start">The widths do not show real times</text></svg>

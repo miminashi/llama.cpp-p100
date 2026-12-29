@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 260" width="840" height="260" font-family="'Noto Sans CJK JP','Hiragino Sans','Yu Gothic',Meiryo,sans-serif" role="img"><title>Record the steps and replay them</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59626f"/></marker></defs><rect width="840" height="260" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">Before</text>
+<text x="88" y="26" font-size="13" fill="#59626f" text-anchor="start">The CPU launches the kernels one by one</text>
+<text x="20" y="66" font-size="13" fill="#1d2430" text-anchor="start">CPU</text>
+<text x="20" y="104" font-size="13" fill="#1d2430" text-anchor="start">GPU</text>
+<rect x="70" y="46" width="34" height="30" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="104" y="84" width="44" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="152" y="46" width="34" height="30" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="186" y="84" width="44" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="234" y="46" width="34" height="30" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="268" y="84" width="44" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="316" y="46" width="34" height="30" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="350" y="84" width="44" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="398" y="46" width="34" height="30" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="432" y="84" width="44" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="480" y="46" width="34" height="30" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="514" y="84" width="44" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="562" y="46" width="34" height="30" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="596" y="84" width="44" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="644" y="46" width="34" height="30" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="678" y="84" width="44" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="726" y="46" width="34" height="30" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="760" y="84" width="44" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="104" y="132" font-size="12" fill="#59626f" text-anchor="start">the GPU can wait for the next launch</text>
+<line x1="20" y1="150" x2="820" y2="150" stroke="#b8bec7" stroke-width="1.2"/>
+<text x="20" y="182" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">After</text>
+<text x="88" y="182" font-size="13" fill="#59626f" text-anchor="start">One call runs the recorded list of kernels</text>
+<text x="20" y="222" font-size="13" fill="#1d2430" text-anchor="start">CPU</text>
+<rect x="70" y="202" width="60" height="30" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="150" y="222" font-size="13" fill="#1d2430" text-anchor="start">GPU</text>
+<rect x="190" y="202" width="43" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="236" y="202" width="43" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="282" y="202" width="43" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="328" y="202" width="43" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="374" y="202" width="43" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="420" y="202" width="43" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="466" y="202" width="43" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="512" y="202" width="43" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="558" y="202" width="43" height="30" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="630" y="222" font-size="12" fill="#59626f" text-anchor="start">fewer gaps</text></svg>

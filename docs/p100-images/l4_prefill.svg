@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 330" width="840" height="330" font-family="'Noto Sans CJK JP','Hiragino Sans','Yu Gothic',Meiryo,sans-serif" role="img"><title>プロンプトを読む間の MTP の層</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59626f"/></marker></defs><rect width="840" height="330" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">変更前</text>
+<text x="88" y="26" font-size="13" fill="#59626f" text-anchor="start">層を最後まで計算するが、出力は誰も使わない</text>
+<rect x="20" y="46" width="136" height="46" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="88.0" y="65.0" font-size="13" fill="#1d2430" text-anchor="middle">token と</text>
+<text x="88.0" y="83.0" font-size="13" fill="#1d2430" text-anchor="middle">隠れ状態</text>
+<line x1="158" y1="69" x2="182" y2="69" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="184" y="46" width="136" height="46" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="252.0" y="74.0" font-size="13" fill="#1d2430" text-anchor="middle">K と V</text>
+<line x1="322" y1="69" x2="346" y2="69" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="348" y="46" width="136" height="46" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="416.0" y="74.0" font-size="13" fill="#1d2430" text-anchor="middle">attention</text>
+<line x1="486" y1="69" x2="510" y2="69" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="512" y="46" width="136" height="46" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="580.0" y="74.0" font-size="13" fill="#1d2430" text-anchor="middle">MoE</text>
+<line x1="650" y1="69" x2="674" y2="69" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="676" y="46" width="136" height="46" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="744.0" y="74.0" font-size="13" fill="#1d2430" text-anchor="middle">出力</text>
+<line x1="252" y1="94" x2="252" y2="114" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="184" y="118" width="136" height="26" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="252.0" y="136.0" font-size="13" fill="#ffffff" text-anchor="middle">KV キャッシュ</text>
+<line x1="20" y1="154" x2="820" y2="154" stroke="#b8bec7" stroke-width="1.2"/>
+<text x="20" y="182" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">変更後</text>
+<text x="88" y="182" font-size="13" fill="#59626f" text-anchor="start">K と V をキャッシュに書いたら終わる (後で使うのはこれだけ)</text>
+<rect x="20" y="200" width="136" height="46" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="88.0" y="219.0" font-size="13" fill="#1d2430" text-anchor="middle">token と</text>
+<text x="88.0" y="237.0" font-size="13" fill="#1d2430" text-anchor="middle">隠れ状態</text>
+<line x1="158" y1="223" x2="182" y2="223" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="184" y="200" width="136" height="46" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="252.0" y="228.0" font-size="13" fill="#1d2430" text-anchor="middle">K と V</text>
+<rect x="348" y="200" width="136" height="46" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="416.0" y="228.0" font-size="13" fill="#9aa1ab" text-anchor="middle">attention</text>
+<rect x="512" y="200" width="136" height="46" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="580.0" y="228.0" font-size="13" fill="#9aa1ab" text-anchor="middle">MoE</text>
+<rect x="676" y="200" width="136" height="46" rx="4" fill="#ffffff" stroke="#b8bec7" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="744.0" y="228.0" font-size="13" fill="#9aa1ab" text-anchor="middle">出力</text>
+<line x1="252" y1="248" x2="252" y2="268" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="184" y="272" width="136" height="26" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="252.0" y="290.0" font-size="13" fill="#ffffff" text-anchor="middle">KV キャッシュ</text></svg>

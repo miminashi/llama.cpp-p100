@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 400" width="840" height="400" font-family="'Noto Sans CJK JP','Hiragino Sans','Yu Gothic',Meiryo,sans-serif" role="img"><title>Flat AllReduce</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59626f"/></marker></defs><rect width="840" height="400" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" fill="#1d2430" text-anchor="start" font-weight="700">One kernel sums the values of 4 GPUs through host memory</text>
+<text x="20" y="58" font-size="13" fill="#2f6fb5" text-anchor="start" font-weight="700">1. write own values</text>
+<text x="330" y="58" font-size="13" fill="#2f6fb5" text-anchor="start" font-weight="700">2. wait for all 4 sequence numbers</text>
+<text x="600" y="58" font-size="13" fill="#2f6fb5" text-anchor="start" font-weight="700">3. read the other 3 and add</text>
+<rect x="320" y="74" width="250" height="200" rx="4" fill="#ffffff" stroke="#59626f" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="445" y="294" font-size="12" fill="#59626f" text-anchor="middle">host memory</text>
+<rect x="20" y="84" width="110" height="36" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="75.0" y="107.0" font-size="13" fill="#1d2430" text-anchor="middle">GPU 0</text>
+<line x1="132" y1="102" x2="326" y2="102" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="330" y="84" width="150" height="36" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="405.0" y="107.0" font-size="12" fill="#1d2430" text-anchor="middle">values of GPU 0</text>
+<rect x="486" y="84" width="76" height="36" rx="4" fill="#ffffff" stroke="#c8641b" stroke-width="1.5"/>
+<text x="524.0" y="107.0" font-size="12" fill="#1d2430" text-anchor="middle">number</text>
+<line x1="572" y1="102" x2="676" y2="174" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="20" y="131" width="110" height="36" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="75.0" y="154.0" font-size="13" fill="#1d2430" text-anchor="middle">GPU 1</text>
+<line x1="132" y1="149" x2="326" y2="149" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="330" y="131" width="150" height="36" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="405.0" y="154.0" font-size="12" fill="#1d2430" text-anchor="middle">values of GPU 1</text>
+<rect x="486" y="131" width="76" height="36" rx="4" fill="#ffffff" stroke="#c8641b" stroke-width="1.5"/>
+<text x="524.0" y="154.0" font-size="12" fill="#1d2430" text-anchor="middle">number</text>
+<rect x="20" y="178" width="110" height="36" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="75.0" y="201.0" font-size="13" fill="#1d2430" text-anchor="middle">GPU 2</text>
+<line x1="132" y1="196" x2="326" y2="196" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="330" y="178" width="150" height="36" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="405.0" y="201.0" font-size="12" fill="#1d2430" text-anchor="middle">values of GPU 2</text>
+<rect x="486" y="178" width="76" height="36" rx="4" fill="#ffffff" stroke="#c8641b" stroke-width="1.5"/>
+<text x="524.0" y="201.0" font-size="12" fill="#1d2430" text-anchor="middle">number</text>
+<line x1="572" y1="196" x2="676" y2="174" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="20" y="225" width="110" height="36" rx="4" fill="#e6eef7" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="75.0" y="248.0" font-size="13" fill="#1d2430" text-anchor="middle">GPU 3</text>
+<line x1="132" y1="243" x2="326" y2="243" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="330" y="225" width="150" height="36" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<text x="405.0" y="248.0" font-size="12" fill="#1d2430" text-anchor="middle">values of GPU 3</text>
+<rect x="486" y="225" width="76" height="36" rx="4" fill="#ffffff" stroke="#c8641b" stroke-width="1.5"/>
+<text x="524.0" y="248.0" font-size="12" fill="#1d2430" text-anchor="middle">number</text>
+<line x1="572" y1="243" x2="676" y2="174" stroke="#59626f" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="680" y="144" width="140" height="60" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="750.0" y="170.0" font-size="13" fill="#ffffff" text-anchor="middle">GPU 1:</text>
+<text x="750.0" y="188.0" font-size="13" fill="#ffffff" text-anchor="middle">sum</text>
+<text x="600" y="246" font-size="12" fill="#59626f" text-anchor="start">Example for GPU 1. Its own values</text>
+<text x="600" y="264" font-size="12" fill="#59626f" text-anchor="start">come from its own VRAM</text>
+<line x1="20" y1="312" x2="820" y2="312" stroke="#b8bec7" stroke-width="1.2"/>
+<text x="20" y="340" font-size="13" fill="#1d2430" text-anchor="start" font-weight="700">Overlapping the reads</text>
+<text x="20" y="366" font-size="12" fill="#59626f" text-anchor="start">before</text>
+<text x="420" y="366" font-size="12" fill="#59626f" text-anchor="start">after</text>
+<rect x="80" y="354" width="96" height="14" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="480" y="334" width="96" height="14" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="180" y="354" width="96" height="14" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="494" y="352" width="96" height="14" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<rect x="280" y="354" width="96" height="14" rx="4" fill="#fbeee3" stroke="#c8641b" stroke-width="1.5"/>
+<rect x="508" y="370" width="96" height="14" rx="4" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="80" y="390" font-size="12" fill="#59626f" text-anchor="start">reads one after the other</text>
+<text x="630" y="366" font-size="12" fill="#59626f" text-anchor="start">starts 3 reads at once,</text>
+<text x="630" y="384" font-size="12" fill="#59626f" text-anchor="start">16 bytes at a time</text></svg>
