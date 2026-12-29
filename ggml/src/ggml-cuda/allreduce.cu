@@ -985,8 +985,26 @@ struct ggml_cuda_ar_flat {
     int * counters[GGML_CUDA_MAX_DEVICES]; // device memory: [0] = last token, [1] = finished blocks
 };
 
+static __device__ __forceinline__ float ggml_cuda_ar_add(float a, float b) {
+    return a + b;
+}
+
+static __device__ __forceinline__ float4 ggml_cuda_ar_add(float4 a, float4 b) {
+    return make_float4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+}
+
+static __device__ __forceinline__ float ggml_cuda_ar_read(const float * p) {
+    return *(const volatile float *) p;
+}
+
+static __device__ __forceinline__ float4 ggml_cuda_ar_read(const float4 * p) {
+    return *p;
+}
+
+// T is float or float4, count and max_elems are in units of T. float4 needs fewer PCIe round trips.
+template <typename T>
 static __global__ void ggml_cuda_ar_flat_kernel(
-        float * data, float * host_data, int * host_flags, int * host_err, int * counters,
+        T * data, T * host_data, int * host_flags, int * host_err, int * counters,
         const int n_devices, const int rank, const int count, const int max_elems, const bool active) {
     constexpr int ARRIVAL_INTS = (int)(GGML_CUDA_AR_ARRIVAL_STRIDE / sizeof(int));
 
@@ -1002,10 +1020,10 @@ static __global__ void ggml_cuda_ar_flat_kernel(
     const int i0    = blockIdx.x * chunk;
     const int i1    = min(count, i0 + chunk);
 
-    volatile float * slots = host_data + (size_t) par * n_devices * max_elems;
-    volatile float * mine  = slots + (size_t) rank * max_elems;
+    T * slots = host_data + (size_t) par * n_devices * max_elems;
+    T * mine  = slots + (size_t) rank * max_elems;
     for (int i = i0 + threadIdx.x; i < i1; i += blockDim.x) {
-        mine[i] = active ? data[i] : 0.0f;
+        mine[i] = active ? data[i] : T{};
     }
     __threadfence_system();
     __syncthreads();
@@ -1037,12 +1055,27 @@ static __global__ void ggml_cuda_ar_flat_kernel(
     __syncthreads();
     __threadfence_system();
 
-    for (int i = i0 + threadIdx.x; i < i1; i += blockDim.x) {
-        float sum = 0.0f;
-        for (int g = 0; g < n_devices; ++g) {
-            sum += slots[(size_t) g * max_elems + i];
+    // the own part comes from the device, the order of the sum is the same on all GPUs
+    auto part = [&](int g, int i) -> T {
+        return g == rank ? (active ? data[i] : T{}) : ggml_cuda_ar_read(slots + (size_t) g * max_elems + i);
+    };
+    if (n_devices == 4) {
+        // start all reads before the first use, so they overlap
+        for (int i = i0 + threadIdx.x; i < i1; i += blockDim.x) {
+            const T a = part(0, i);
+            const T b = part(1, i);
+            const T c = part(2, i);
+            const T d = part(3, i);
+            data[i] = ggml_cuda_ar_add(ggml_cuda_ar_add(ggml_cuda_ar_add(ggml_cuda_ar_add(T{}, a), b), c), d);
         }
-        data[i] = sum;
+    } else {
+        for (int i = i0 + threadIdx.x; i < i1; i += blockDim.x) {
+            T sum = T{};
+            for (int g = 0; g < n_devices; ++g) {
+                sum = ggml_cuda_ar_add(sum, part(g, i));
+            }
+            data[i] = sum;
+        }
     }
 
     // the last block to finish stores the token for the next call
@@ -1114,20 +1147,23 @@ bool ggml_cuda_ar_flat_allreduce(
         ggml_cuda_ar_flat     * f,
         ggml_backend_t        * backends,
         ggml_tensor           ** tensors) {
-    const int err = *(volatile int *) ((char *) f->flags.host + f->err_offset);
-    if (err != 0) {
-        GGML_ABORT("flat AllReduce: GPU %d waited too long for the other GPUs, a device failed or hangs", f->devices[err - 1]);
+    const int err_rank = *(volatile int *) ((char *) f->flags.host + f->err_offset);
+    if (err_rank != 0) {
+        GGML_ABORT("flat AllReduce: GPU %d waited too long for the other GPUs, a device failed or hangs", f->devices[err_rank - 1]);
     }
 
     const int64_t ne = ggml_nelements(tensors[0]);
     if (ne <= 0 || (size_t) ne > f->max_elems) {
         return false;
     }
+    // float4 reads can stay in the L1 cache, so no 128 byte line may belong to two blocks or two GPUs
+    bool wide = ne % (32 * GGML_CUDA_AR_FLAT_BLOCKS) == 0 && f->max_elems % 32 == 0;
     for (int i = 0; i < f->n_devices; ++i) {
         if (tensors[i]->type != GGML_TYPE_F32 || ggml_nelements(tensors[i]) != ne ||
                 !ggml_is_contiguously_allocated(tensors[i])) {
             return false;
         }
+        wide = wide && (uintptr_t) tensors[i]->data % sizeof(float4) == 0;
     }
 
     const int n_blocks = ne <= 2048 ? 1 : GGML_CUDA_AR_FLAT_BLOCKS;
@@ -1136,10 +1172,17 @@ bool ggml_cuda_ar_flat_allreduce(
         GGML_ASSERT(cuda_ctx->device == f->devices[i]);
         ggml_cuda_set_device(f->devices[i]);
         const bool active = (tensors[i]->flags & GGML_TENSOR_FLAG_COMPUTE) != 0;
-        ggml_cuda_ar_flat_kernel<<<n_blocks, GGML_CUDA_AR_FLAT_THREADS, 0, cuda_ctx->stream()>>>(
-            static_cast<float *>(tensors[i]->data), reinterpret_cast<float *>(f->data.dev),
-            reinterpret_cast<int *>(f->flags.dev), reinterpret_cast<int *>((char *) f->flags.dev + f->err_offset), f->counters[i],
-            f->n_devices, i, (int) ne, (int) f->max_elems, active);
+        int * flags = reinterpret_cast<int *>(f->flags.dev);
+        int * err   = reinterpret_cast<int *>((char *) f->flags.dev + f->err_offset);
+        if (wide) {
+            ggml_cuda_ar_flat_kernel<float4><<<n_blocks, GGML_CUDA_AR_FLAT_THREADS, 0, cuda_ctx->stream()>>>(
+                static_cast<float4 *>(tensors[i]->data), reinterpret_cast<float4 *>(f->data.dev), flags, err, f->counters[i],
+                f->n_devices, i, (int) (ne / 4), (int) (f->max_elems / 4), active);
+        } else {
+            ggml_cuda_ar_flat_kernel<float><<<n_blocks, GGML_CUDA_AR_FLAT_THREADS, 0, cuda_ctx->stream()>>>(
+                static_cast<float *>(tensors[i]->data), reinterpret_cast<float *>(f->data.dev), flags, err, f->counters[i],
+                f->n_devices, i, (int) ne, (int) f->max_elems, active);
+        }
         CUDA_CHECK(cudaGetLastError());
     }
     return true;
