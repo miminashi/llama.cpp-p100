@@ -1,0 +1,223 @@
+b-r0-pp32g0g32-t1 pp32 code n 32400 1028.8 t/s
+b-r0-pp32g0g32-t1 pp32 prose n 32400 1049.5 t/s
+b-r0-pp32g0g32-t1 g0 q16 82.94 t/s acc 0.8145 ms/cycle 31.51 [30.7-32.2] prompt_n max 421 sum 6676 prompt_ms 10326
+b-r0-pp32g0g32-t1 g32 q16 55.12 t/s acc 0.7257 ms/cycle 44.23 [35.4-51.1] ** UNSTABLE ** prompt_n max 24 sum 308 prompt_ms 8917
+b-r0-pp32g0g32-t1 rc=0 min clock 1316 maxT 73 VRAM 14901/14901/14901/14901
+b-r0-pp32g0g32-t1 CPU clock below 3 GHz: 2 of 285 s
+n-r0-pp32g0g32-t1 pp32 code n 32400 1470.5 t/s
+n-r0-pp32g0g32-t1 pp32 prose n 32400 1495.7 t/s
+n-r0-pp32g0g32-t1 g0 q16 93.99 t/s acc 0.8145 ms/cycle 27.80 [27.2-28.6] prompt_n max 421 sum 6676 prompt_ms 9572
+n-r0-pp32g0g32-t1 g32 q16 61.72 t/s acc 0.6983 ms/cycle 38.61 [30.6-46.4] ** UNSTABLE ** prompt_n max 24 sum 308 prompt_ms 8274
+n-r0-pp32g0g32-t1 rc=0 min clock 1328 maxT 77 VRAM 15839/15839/15839/15839
+n-r0-pp32g0g32-t1 CPU clock below 3 GHz: 4 of 245 s
+NOT CLEAN r0 pp32g0g32 try 1
+b-r0-pp32g0g32-t2 pp32 code n 32400 1029.0 t/s
+b-r0-pp32g0g32-t2 pp32 prose n 32400 1053.8 t/s
+b-r0-pp32g0g32-t2 g0 q16 82.66 t/s acc 0.8145 ms/cycle 31.61 [31.0-32.4] prompt_n max 421 sum 6676 prompt_ms 10347
+b-r0-pp32g0g32-t2 g32 q16 69.08 t/s acc 0.7257 ms/cycle 35.29 [34.6-36.1] prompt_n max 24 sum 308 prompt_ms 8960
+b-r0-pp32g0g32-t2 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r0-pp32g0g32-t2 CPU clock below 3 GHz: 1 of 263 s
+n-r0-pp32g0g32-t2 skipped: too hot
+NOT CLEAN r0 pp32g0g32 try 2
+b-r0-pp32g0g32-t3 skipped: too hot
+n-r0-pp32g0g32-t3 pp32 code n 32400 1469.3 t/s
+n-r0-pp32g0g32-t3 pp32 prose n 32400 1501.9 t/s
+n-r0-pp32g0g32-t3 g0 q16 94.31 t/s acc 0.8145 ms/cycle 27.71 [27.2-28.7] prompt_n max 421 sum 6676 prompt_ms 9546
+n-r0-pp32g0g32-t3 g32 q16 78.48 t/s acc 0.6983 ms/cycle 30.37 [29.9-30.9] prompt_n max 24 sum 308 prompt_ms 8200
+n-r0-pp32g0g32-t3 rc=0 min clock 1328 maxT 78 VRAM 15839/15839/15839/15839
+n-r0-pp32g0g32-t3 CPU clock below 3 GHz: 2 of 224 s
+NOT CLEAN r0 pp32g0g32 try 3
+b-r0-pp64g64-t1 pp64 code n 65200 884.4 t/s
+b-r0-pp64g64-t1 pp64 prose n 65200 904.4 t/s
+b-r0-pp64g64-t1 g64 q16 49.35 t/s acc 0.6991 ms/cycle 48.31 [40.6-55.3] ** UNSTABLE ** prompt_n max 21 sum 284 prompt_ms 9076
+b-r0-pp64g64-t1 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r0-pp64g64-t1 CPU clock below 3 GHz: 4 of 298 s
+n-r0-pp64g64-t1 pp64 code n 65200 1426.9 t/s
+n-r0-pp64g64-t1 pp64 prose n 65200 1456.4 t/s
+n-r0-pp64g64-t1 g64 q16 60.07 t/s acc 0.7332 ms/cycle 40.83 [31.9-47.6] ** UNSTABLE ** prompt_n max 21 sum 284 prompt_ms 8237
+n-r0-pp64g64-t1 rc=0 min clock 1316 maxT 77 VRAM 15839/15839/15839/15839
+n-r0-pp64g64-t1 CPU clock below 3 GHz: 4 of 222 s
+NOT CLEAN r0 pp64g64 try 1
+b-r0-pp64g64-t2 pp64 code n 65200 883.7 t/s
+b-r0-pp64g64-t2 pp64 prose n 65200 903.5 t/s
+b-r0-pp64g64-t2 g64 q16 62.23 t/s acc 0.6991 ms/cycle 38.31 [37.6-39.5] prompt_n max 21 sum 284 prompt_ms 9065
+b-r0-pp64g64-t2 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r0-pp64g64-t2 CPU clock below 3 GHz: 2 of 273 s
+n-r0-pp64g64-t2 pp64 code n 65200 1423.6 t/s
+n-r0-pp64g64-t2 pp64 prose n 65200 1456.5 t/s
+n-r0-pp64g64-t2 g64 q16 75.88 t/s acc 0.7332 ms/cycle 32.32 [31.8-33.1] prompt_n max 21 sum 284 prompt_ms 8283
+n-r0-pp64g64-t2 rc=0 min clock 1316 maxT 77 VRAM 15839/15839/15839/15839
+n-r0-pp64g64-t2 CPU clock below 3 GHz: 3 of 201 s
+OK r0 pp64g64 try 2
+b-tg0-r0                   tg128@0        ub512      37.28 +- 1.30
+   clock avg 1324 min 1189
+   maxT 60C mem 11835MiB
+n-tg0-r0                   tg128@0        ub1344     67.16 +- 2.92
+   clock avg 1317 min 1189
+   maxT 60C mem 11835MiB
+b-tg32768-r0               tg128@32768    ub512      36.98 +- 0.52
+   clock avg 1328 min 1328
+   maxT 63C mem 12821MiB
+n-tg32768-r0               tg128@32768    ub1344     60.36 +- 0.45
+   clock avg 1325 min 1189
+   maxT 68C mem 13725MiB
+b-tg65536-r0               tg128@65536    ub512      37.02 +- 0.38
+   clock avg 1328 min 1316
+   maxT 68C mem 13267MiB
+n-tg65536-r0               tg128@65536    ub1344     56.14 +- 0.39
+   clock avg 1328 min 1328
+   maxT 74C mem 14117MiB
+round 0 done 3344 s
+n-r1-pp32g0g32-t1 pp32 code n 32400 1472.8 t/s
+n-r1-pp32g0g32-t1 pp32 prose n 32400 1497.6 t/s
+n-r1-pp32g0g32-t1 g0 q16 78.24 t/s acc 0.8506 ms/cycle 34.28 [27.5-41.0] ** UNSTABLE ** prompt_n max 421 sum 6680 prompt_ms 9828
+n-r1-pp32g0g32-t1 g32 q16 70.08 t/s acc 0.8107 ms/cycle 37.16 [32.0-41.8] ** UNSTABLE ** prompt_n max 24 sum 312 prompt_ms 8159
+n-r1-pp32g0g32-t1 rc=0 min clock 1328 maxT 77 VRAM 15839/15839/15839/15839
+n-r1-pp32g0g32-t1 CPU clock below 3 GHz: 3 of 247 s
+b-r1-pp32g0g32-t1 pp32 code n 32400 1033.8 t/s
+b-r1-pp32g0g32-t1 pp32 prose n 32400 1047.5 t/s
+b-r1-pp32g0g32-t1 g0 q16 84.28 t/s acc 0.8506 ms/cycle 31.82 [31.1-32.8] prompt_n max 421 sum 6680 prompt_ms 10260
+b-r1-pp32g0g32-t1 g32 q16 58.52 t/s acc 0.7629 ms/cycle 42.85 [36.5-47.6] ** UNSTABLE ** prompt_n max 24 sum 312 prompt_ms 9051
+b-r1-pp32g0g32-t1 rc=0 min clock 1328 maxT 79 VRAM 14901/14901/14901/14901
+b-r1-pp32g0g32-t1 CPU clock below 3 GHz: 0 of 278 s
+NOT CLEAN r1 pp32g0g32 try 1
+n-r1-pp32g0g32-t2 pp32 code n 32400 1472.0 t/s
+n-r1-pp32g0g32-t2 pp32 prose n 32400 1502.1 t/s
+n-r1-pp32g0g32-t2 g0 q16 96.19 t/s acc 0.8506 ms/cycle 27.88 [27.2-29.2] prompt_n max 421 sum 6680 prompt_ms 9492
+n-r1-pp32g0g32-t2 g32 q16 85.52 t/s acc 0.8107 ms/cycle 30.45 [30.0-31.0] prompt_n max 24 sum 312 prompt_ms 8210
+n-r1-pp32g0g32-t2 rc=0 min clock 1328 maxT 77 VRAM 15839/15839/15839/15839
+n-r1-pp32g0g32-t2 CPU clock below 3 GHz: 1 of 216 s
+b-r1-pp32g0g32-t2 skipped: too hot
+NOT CLEAN r1 pp32g0g32 try 2
+n-r1-pp32g0g32-t3 pp32 code n 32400 1469.6 t/s
+n-r1-pp32g0g32-t3 pp32 prose n 32400 1502.4 t/s
+n-r1-pp32g0g32-t3 g0 q16 96.39 t/s acc 0.8506 ms/cycle 27.82 [27.1-29.1] prompt_n max 421 sum 6680 prompt_ms 9474
+n-r1-pp32g0g32-t3 g32 q16 85.68 t/s acc 0.8107 ms/cycle 30.40 [29.9-30.9] prompt_n max 24 sum 312 prompt_ms 8210
+n-r1-pp32g0g32-t3 rc=0 min clock 1328 maxT 77 VRAM 15839/15839/15839/15839
+n-r1-pp32g0g32-t3 CPU clock below 3 GHz: 2 of 216 s
+b-r1-pp32g0g32-t3 pp32 code n 32400 1031.7 t/s
+b-r1-pp32g0g32-t3 pp32 prose n 32400 1054.6 t/s
+b-r1-pp32g0g32-t3 g0 q16 84.54 t/s acc 0.8506 ms/cycle 31.72 [31.1-33.0] prompt_n max 421 sum 6680 prompt_ms 10287
+b-r1-pp32g0g32-t3 g32 q16 70.90 t/s acc 0.7629 ms/cycle 35.37 [34.7-35.9] prompt_n max 24 sum 312 prompt_ms 8955
+b-r1-pp32g0g32-t3 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r1-pp32g0g32-t3 CPU clock below 3 GHz: 2 of 259 s
+OK r1 pp32g0g32 try 3
+n-r1-pp64g64-t1 pp64 code n 65200 1423.6 t/s
+n-r1-pp64g64-t1 pp64 prose n 65200 1454.6 t/s
+n-r1-pp64g64-t1 g64 q16 64.06 t/s acc 0.7715 ms/cycle 39.47 [33.1-43.6] ** UNSTABLE ** prompt_n max 21 sum 288 prompt_ms 8291
+n-r1-pp64g64-t1 rc=0 min clock 1328 maxT 79 VRAM 15839/15839/15839/15839
+n-r1-pp64g64-t1 CPU clock below 3 GHz: 2 of 215 s
+b-r1-pp64g64-t1 pp64 code n 65200 884.5 t/s
+b-r1-pp64g64-t1 pp64 prose n 65200 905.3 t/s
+b-r1-pp64g64-t1 g64 q16 58.43 t/s acc 0.7912 ms/cycle 43.96 [39.8-47.2] ** UNSTABLE ** prompt_n max 21 sum 288 prompt_ms 9049
+b-r1-pp64g64-t1 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r1-pp64g64-t1 CPU clock below 3 GHz: 2 of 279 s
+NOT CLEAN r1 pp64g64 try 1
+n-r1-pp64g64-t2 skipped: too hot
+b-r1-pp64g64-t2 skipped: too hot
+NOT CLEAN r1 pp64g64 try 2
+n-r1-pp64g64-t3 pp64 code n 65200 1425.4 t/s
+n-r1-pp64g64-t3 pp64 prose n 65200 1453.0 t/s
+n-r1-pp64g64-t3 g64 q16 78.36 t/s acc 0.7715 ms/cycle 32.27 [31.7-33.2] prompt_n max 21 sum 288 prompt_ms 8281
+n-r1-pp64g64-t3 rc=0 min clock 1316 maxT 78 VRAM 15839/15839/15839/15839
+n-r1-pp64g64-t3 CPU clock below 3 GHz: 3 of 198 s
+b-r1-pp64g64-t3 pp64 code n 65200 884.3 t/s
+b-r1-pp64g64-t3 pp64 prose n 65200 902.9 t/s
+b-r1-pp64g64-t3 g64 q16 67.16 t/s acc 0.7912 ms/cycle 38.24 [37.5-39.3] prompt_n max 21 sum 288 prompt_ms 9020
+b-r1-pp64g64-t3 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r1-pp64g64-t3 CPU clock below 3 GHz: 4 of 266 s
+OK r1 pp64g64 try 3
+n-tg0-r1                   tg128@0        ub1344     67.18 +- 2.64
+   clock avg 1328 min 1328
+   maxT 61C mem 11835MiB
+b-tg0-r1                   tg128@0        ub512      67.06 +- 2.90
+   clock avg 1322 min 1189
+   maxT 60C mem 11835MiB
+n-tg32768-r1               tg128@32768    ub1344     59.93 +- 0.48
+   clock avg 1328 min 1316
+   maxT 68C mem 13725MiB
+b-tg32768-r1               tg128@32768    ub512      60.29 +- 0.46
+   clock avg 1328 min 1316
+   maxT 68C mem 12821MiB
+n-tg65536-r1               tg128@65536    ub1344     56.28 +- 0.32
+   clock avg 1328 min 1316
+   maxT 73C mem 14117MiB
+b-tg65536-r1               tg128@65536    ub512      56.71 +- 0.45
+   clock avg 1328 min 1328
+   maxT 73C mem 13267MiB
+round 1 done 7012 s
+b-r2-pp32g0g32-t1 pp32 code n 32400 1029.2 t/s
+b-r2-pp32g0g32-t1 pp32 prose n 32400 1051.6 t/s
+b-r2-pp32g0g32-t1 g0 q16 65.36 t/s acc 0.7934 ms/cycle 39.31 [31.7-45.5] ** UNSTABLE ** prompt_n max 421 sum 6680 prompt_ms 10559
+b-r2-pp32g0g32-t1 g32 q16 56.40 t/s acc 0.7180 ms/cycle 42.94 [37.6-46.5] ** UNSTABLE ** prompt_n max 24 sum 312 prompt_ms 9021
+b-r2-pp32g0g32-t1 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r2-pp32g0g32-t1 CPU clock below 3 GHz: 4 of 303 s
+n-r2-pp32g0g32-t1 pp32 code n 32400 1473.0 t/s
+n-r2-pp32g0g32-t1 pp32 prose n 32400 1502.6 t/s
+n-r2-pp32g0g32-t1 g0 q16 92.13 t/s acc 0.7918 ms/cycle 27.86 [27.1-28.8] prompt_n max 421 sum 6680 prompt_ms 9485
+n-r2-pp32g0g32-t1 g32 q16 63.59 t/s acc 0.6941 ms/cycle 37.32 [30.9-44.2] ** UNSTABLE ** prompt_n max 24 sum 312 prompt_ms 8139
+n-r2-pp32g0g32-t1 rc=0 min clock 1316 maxT 77 VRAM 15839/15839/15839/15839
+n-r2-pp32g0g32-t1 CPU clock below 3 GHz: 0 of 243 s
+NOT CLEAN r2 pp32g0g32 try 1
+b-r2-pp32g0g32-t2 skipped: too hot
+n-r2-pp32g0g32-t2 pp32 code n 32400 1470.9 t/s
+n-r2-pp32g0g32-t2 pp32 prose n 32400 1501.1 t/s
+n-r2-pp32g0g32-t2 g0 q16 92.34 t/s acc 0.7918 ms/cycle 27.79 [27.1-28.9] prompt_n max 421 sum 6680 prompt_ms 9492
+n-r2-pp32g0g32-t2 g32 q16 78.07 t/s acc 0.6941 ms/cycle 30.40 [29.9-31.0] prompt_n max 24 sum 312 prompt_ms 8189
+n-r2-pp32g0g32-t2 rc=0 min clock 1328 maxT 77 VRAM 15839/15839/15839/15839
+n-r2-pp32g0g32-t2 CPU clock below 3 GHz: 0 of 225 s
+NOT CLEAN r2 pp32g0g32 try 2
+b-r2-pp32g0g32-t3 skipped: too hot
+n-r2-pp32g0g32-t3 pp32 code n 32400 1470.3 t/s
+n-r2-pp32g0g32-t3 pp32 prose n 32400 1501.8 t/s
+n-r2-pp32g0g32-t3 g0 q16 92.31 t/s acc 0.7918 ms/cycle 27.80 [27.1-28.9] prompt_n max 421 sum 6680 prompt_ms 9491
+n-r2-pp32g0g32-t3 g32 q16 78.22 t/s acc 0.6941 ms/cycle 30.34 [29.9-30.9] prompt_n max 24 sum 312 prompt_ms 8171
+n-r2-pp32g0g32-t3 rc=0 min clock 1328 maxT 78 VRAM 15839/15839/15839/15839
+n-r2-pp32g0g32-t3 CPU clock below 3 GHz: 3 of 225 s
+NOT CLEAN r2 pp32g0g32 try 3
+b-r2-pp64g64-t1 pp64 code n 65200 884.1 t/s
+b-r2-pp64g64-t1 pp64 prose n 65200 904.1 t/s
+b-r2-pp64g64-t1 g64 q16 50.56 t/s acc 0.6769 ms/cycle 46.29 [40.7-49.6] ** UNSTABLE ** prompt_n max 21 sum 288 prompt_ms 9045
+b-r2-pp64g64-t1 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r2-pp64g64-t1 CPU clock below 3 GHz: 5 of 295 s
+n-r2-pp64g64-t1 pp64 code n 65200 1427.1 t/s
+n-r2-pp64g64-t1 pp64 prose n 65200 1455.5 t/s
+n-r2-pp64g64-t1 g64 q16 59.36 t/s acc 0.6708 ms/cycle 39.22 [35.0-44.2] ** UNSTABLE ** prompt_n max 21 sum 288 prompt_ms 8235
+n-r2-pp64g64-t1 rc=0 min clock 1328 maxT 79 VRAM 15839/15839/15839/15839
+n-r2-pp64g64-t1 CPU clock below 3 GHz: 0 of 223 s
+NOT CLEAN r2 pp64g64 try 1
+b-r2-pp64g64-t2 pp64 code n 65200 884.1 t/s
+b-r2-pp64g64-t2 pp64 prose n 65200 904.0 t/s
+b-r2-pp64g64-t2 g64 q16 61.40 t/s acc 0.6769 ms/cycle 38.12 [37.5-39.0] prompt_n max 21 sum 288 prompt_ms 9016
+b-r2-pp64g64-t2 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r2-pp64g64-t2 CPU clock below 3 GHz: 3 of 274 s
+n-r2-pp64g64-t2 skipped: too hot
+NOT CLEAN r2 pp64g64 try 2
+b-r2-pp64g64-t3 pp64 code n 65200 885.1 t/s
+b-r2-pp64g64-t3 pp64 prose n 65200 904.9 t/s
+b-r2-pp64g64-t3 g64 q16 61.41 t/s acc 0.6769 ms/cycle 38.12 [37.5-39.1] prompt_n max 21 sum 288 prompt_ms 8996
+b-r2-pp64g64-t3 rc=0 min clock 1316 maxT 79 VRAM 14901/14901/14901/14901
+b-r2-pp64g64-t3 CPU clock below 3 GHz: 4 of 274 s
+n-r2-pp64g64-t3 skipped: too hot
+NOT CLEAN r2 pp64g64 try 3
+b-tg0-r2                   tg128@0        ub512      67.35 +- 3.01
+   clock avg 1328 min 1328
+   maxT 61C mem 11835MiB
+n-tg0-r2                   tg128@0        ub1344     67.17 +- 2.62
+   clock avg 1328 min 1328
+   maxT 61C mem 11835MiB
+b-tg32768-r2               tg128@32768    ub512      60.39 +- 0.45
+   clock avg 1328 min 1328
+   maxT 67C mem 12821MiB
+n-tg32768-r2               tg128@32768    ub1344     60.07 +- 0.68
+   clock avg 1328 min 1328
+   maxT 69C mem 13725MiB
+b-tg65536-r2               tg128@65536    ub512      56.73 +- 0.40
+   clock avg 1328 min 1328
+   maxT 73C mem 13267MiB
+n-tg65536-r2               tg128@65536    ub1344     56.35 +- 0.39
+   clock avg 1328 min 1316
+   maxT 73C mem 14117MiB
+round 2 done 10495 s
+
+[exited with code 0]

@@ -1,0 +1,12 @@
+cold before cached   0 of 11520258240, pgmajfault 3699, pgpgin 36074637
+cold g0 q16 60.41 t/s acc 0.8145 ms/cycle 43.26 [27.8-57.5] ** UNSTABLE ** prompt_n max 421 sum 6676 prompt_ms 12431
+cold rc=0 min clock 1328 maxT 65 VRAM 15749/15749/15749/15749
+cold CPU clock below 3 GHz: 7 of 134 s
+cold after cached 230883328 of 11520258240, pgmajfault 3700, pgpgin 36300257
+warm before cached 11520262144 of 11520258240, pgmajfault 3700, pgpgin 47325041
+warm g0 q16 94.21 t/s acc 0.8145 ms/cycle 27.74 [27.1-28.8] prompt_n max 421 sum 6676 prompt_ms 9509
+warm rc=0 min clock 1316 maxT 66 VRAM 15749/15749/15749/15749
+warm CPU clock below 3 GHz: 0 of 94 s
+warm after cached 11520262144 of 11520258240, pgmajfault 3700, pgpgin 47325041
+
+[exited with code 0]
