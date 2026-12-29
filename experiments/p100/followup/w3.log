@@ -1,0 +1,69 @@
+27u-r0 pp32 code n 32400 512.4 t/s
+27u-r0 pp32 prose n 32400 505.7 t/s
+27u-r0 g0 q4 34.96 t/s acc 0.0000 ms/cycle 28.60 [28.6-28.6] prompt_n max 419 sum 1666 prompt_ms 3990
+27u-r0 g32 q4 33.19 t/s acc 0.0000 ms/cycle 30.13 [30.1-30.1] prompt_n max 22 sum 74 prompt_ms 2788
+27u-r0 rc=0 min clock 1189 maxT 79 VRAM 6671/6671/6671/6671
+27u-r0 CPU clock below 3 GHz: 0 of 230 s
+27n-r0 HOT, stopped
+Traceback (most recent call last):
+  File "/home/llm/p100-opt/g2cli.py", line 24, in <module>
+    t,c=ask(text,64 if d=='120' else 1,False); res.append(dict(part='pp',d=d,k=k,t=t,c=c)); save()
+  File "/home/llm/p100-opt/g2cli.py", line 14, in ask
+    r=json.load(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/completion',json.dumps(q).encode(),{'Content-Type':'application/json'}),timeout=1800))
+  File "/usr/lib/python3.10/urllib/request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+  File "/usr/lib/python3.10/urllib/request.py", line 525, in open
+    response = meth(req, response)
+  File "/usr/lib/python3.10/urllib/request.py", line 634, in http_response
+    response = self.parent.error(
+  File "/usr/lib/python3.10/urllib/request.py", line 563, in error
+    return self._call_chain(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 496, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 643, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+27n-r0 rc=1 min clock 1189 maxT 80 VRAM 15075/15075/15075/15075
+27n-r0 CPU clock below 3 GHz: 2 of 93 s
+urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+27n-r1 HOT, stopped
+Traceback (most recent call last):
+  File "/home/llm/p100-opt/g2cli.py", line 24, in <module>
+    t,c=ask(text,64 if d=='120' else 1,False); res.append(dict(part='pp',d=d,k=k,t=t,c=c)); save()
+  File "/home/llm/p100-opt/g2cli.py", line 14, in ask
+    r=json.load(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/completion',json.dumps(q).encode(),{'Content-Type':'application/json'}),timeout=1800))
+  File "/usr/lib/python3.10/urllib/request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+  File "/usr/lib/python3.10/urllib/request.py", line 525, in open
+    response = meth(req, response)
+  File "/usr/lib/python3.10/urllib/request.py", line 634, in http_response
+    response = self.parent.error(
+  File "/usr/lib/python3.10/urllib/request.py", line 563, in error
+    return self._call_chain(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 496, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 643, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+27n-r1 rc=1 min clock 1189 maxT 79 VRAM 15075/15075/15075/15075
+27n-r1 CPU clock below 3 GHz: 0 of 74 s
+urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+27u-r1 pp32 code n 32400 512.9 t/s
+27u-r1 pp32 prose n 32400 506.0 t/s
+27u-r1 g0 q4 34.96 t/s acc 0.0000 ms/cycle 28.61 [28.5-28.6] prompt_n max 421 sum 1672 prompt_ms 4021
+27u-r1 g32 q4 33.18 t/s acc 0.0000 ms/cycle 30.14 [30.1-30.2] prompt_n max 24 sum 80 prompt_ms 2857
+27u-r1 rc=0 min clock 1189 maxT 80 VRAM 6671/6671/6671/6671
+27u-r1 CPU clock below 3 GHz: 0 of 231 s
+27u-r2 pp32 code n 32400 512.7 t/s
+27u-r2 pp32 prose n 32400 507.6 t/s
+27u-r2 g0 q4 34.97 t/s acc 0.0000 ms/cycle 28.60 [28.6-28.6] prompt_n max 419 sum 1670 prompt_ms 4008
+27u-r2 g32 q4 33.20 t/s acc 0.0000 ms/cycle 30.12 [30.1-30.1] prompt_n max 22 sum 78 prompt_ms 2846
+27u-r2 rc=0 min clock 1189 maxT 80 VRAM 6671/6671/6671/6671
+27u-r2 CPU clock below 3 GHz: 0 of 230 s
+27n-r2 pp32 code n 32400 593.9 t/s
+27n-r2 pp32 prose n 32400 583.6 t/s
+27n-r2 g0 q4 47.08 t/s acc 0.0000 ms/cycle 21.24 [21.2-21.4] prompt_n max 419 sum 1670 prompt_ms 6113
+27n-r2 g32 q4 44.03 t/s acc 0.0000 ms/cycle 22.71 [22.7-22.8] prompt_n max 22 sum 78 prompt_ms 2484
+27n-r2 rc=0 min clock 1189 maxT 79 VRAM 15075/15075/15075/15075
+27n-r2 CPU clock below 3 GHz: 2 of 193 s
+ALL DONE
+
+[exited with code 0]
