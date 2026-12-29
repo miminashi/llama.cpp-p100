@@ -1,5 +1,9 @@
 # llama.cpp
 
+> **This is a fork tuned for the Tesla P100 (Pascal).** With Qwen4-35B-A3B on 4 GPUs, llama-server generates at 100 t/s with MTP and reads a 64k prompt at 1440 t/s. See the **[list of optimizations](docs/p100-optimizations.md)**.
+>
+> **Tesla P100 (Pascal) 向けのフォークです。** Qwen4-35B-A3B を 4 GPU で動かすと、llama-server の生成は MTP 付きで 100 t/s、64k のプロンプト処理は 1440 t/s です。何をしたかは **[最適化の一覧](docs/p100-optimizations.ja.md)** にまとめています。
+
 ![llama.cpp](https://raw.githubusercontent.com/ggml-org/llama-brand/refs/heads/master/logo/svg/cover/llama-cpp/cover-llama-cpp-dark.svg)
 
 <div align="center">
