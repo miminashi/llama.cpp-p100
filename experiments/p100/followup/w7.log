@@ -1,0 +1,27 @@
+33704 /bin/bash ./w7.sh
+d2-r0 g0 q8 103.47 t/s acc 0.8730 ms/cycle 26.37 [25.7-27.0] prompt_n max 419 sum 3336 prompt_ms 5000
+d2-r0 g32 q8 85.99 t/s acc 0.7495 ms/cycle 28.86 [28.4-29.4] prompt_n max 32415 sum 72921 prompt_ms 51591
+d2-r0 rc=0 min clock 1328 maxT 73 VRAM 15839/15839/15839/15839
+d1-r0 g0 q8 89.18 t/s acc 0.9173 ms/cycle 21.42 [20.8-22.1] prompt_n max 419 sum 3336 prompt_ms 4853
+d1-r0 g32 q8 78.05 t/s acc 0.8511 ms/cycle 23.62 [23.4-23.9] prompt_n max 32415 sum 72921 prompt_ms 51901
+d1-r0 rc=0 min clock 1328 maxT 78 VRAM 15839/15839/15839/15839
+d3-r0 g0 q8 102.93 t/s acc 0.8080 ms/cycle 32.98 [32.5-33.9] prompt_n max 419 sum 3336 prompt_ms 4894
+d3-r0 g32 q8 78.25 t/s acc 0.6166 ms/cycle 36.15 [35.5-37.1] prompt_n max 32415 sum 72921 prompt_ms 51795
+d3-r0 rc=0 min clock 1328 maxT 79 VRAM 15839/15839/15839/15839
+d4-r0 g0 q8 87.11 t/s acc 0.6976 ms/cycle 42.95 [42.4-44.6] prompt_n max 419 sum 3336 prompt_ms 5051
+d4-r0 g32 q8 75.77 t/s acc 0.6224 ms/cycle 45.55 [44.8-46.3] prompt_n max 32415 sum 72921 prompt_ms 52080
+d4-r0 rc=0 min clock 1278 maxT 79 VRAM 15841/15841/15841/15841
+d4-r1 g0 q8 88.94 t/s acc 0.7132 ms/cycle 42.80 [42.1-45.0] prompt_n max 421 sum 3340 prompt_ms 5056
+d4-r1 g32 q8 77.96 t/s acc 0.6493 ms/cycle 45.55 [44.7-46.1] prompt_n max 32416 sum 72915 prompt_ms 51974
+d4-r1 rc=0 min clock 1316 maxT 79 VRAM 15841/15841/15841/15841
+d3-r1 g0 q8 102.26 t/s acc 0.8111 ms/cycle 33.23 [32.4-34.4] prompt_n max 421 sum 3340 prompt_ms 4970
+d3-r1 g32 q8 83.04 t/s acc 0.6772 ms/cycle 36.20 [35.6-37.0] prompt_n max 32416 sum 72915 prompt_ms 51766
+d3-r1 rc=0 min clock 1328 maxT 79 VRAM 15839/15839/15839/15839
+d1-r1 g0 q8 90.59 t/s acc 0.9300 ms/cycle 21.23 [20.5-22.5] prompt_n max 421 sum 3340 prompt_ms 4868
+d1-r1 g32 q8 79.74 t/s acc 0.8761 ms/cycle 23.45 [22.9-23.8] prompt_n max 32416 sum 72915 prompt_ms 51372
+d1-r1 rc=0 min clock 1328 maxT 79 VRAM 15839/15839/15839/15839
+d2-r1 g0 q8 103.33 t/s acc 0.8705 ms/cycle 26.33 [25.7-27.5] prompt_n max 421 sum 3340 prompt_ms 4906
+d2-r1 g32 q8 88.84 t/s acc 0.7932 ms/cycle 28.91 [28.5-30.0] prompt_n max 32416 sum 72915 prompt_ms 51595
+d2-r1 rc=0 min clock 1328 maxT 79 VRAM 15839/15839/15839/15839
+ALL DONE
+
