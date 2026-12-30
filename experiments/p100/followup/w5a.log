@@ -1,0 +1,82 @@
+| qwen4exp 35B.A3B Q4_K - Medium |  33.74 GiB |    56.38 B | CUDA       |  99 |       3 |        3 | tensor |   1 |            pp96 |         87.11 ± 0.00 |
+== ub3f
+bursts 69 run 19816 us, idle between kernels 877 us
+    3065 us    65.7 x   46.63  ggml_cuda_ar_flat_kernel
+    2274 us    65.7 x   34.60  gp100_moe_mm
+    2202 us    97.8 x   22.51  gp100_mmvq_b32_nc
+    1985 us   170.2 x   11.66  mul_mat_vec_q
+    1226 us    66.5 x   18.44  gp100_mmvq_q8_0_short
+     884 us   232.3 x    3.81  gp100_prep_act
+     856 us    83.7 x   10.22  gp100_mmv_fp
+     612 us   170.2 x    3.59  quantize_q8_1
+     566 us   122.7 x    4.61  k_bin_bcast
+     544 us   100.1 x    5.44  rms_norm_f32
+     539 us     8.2 x   65.72  flash_attn_tile
+     472 us    89.6 x    5.27  unary_op_kernel_strided
+     406 us    32.9 x   12.34  topk_moe_cuda
+     387 us    24.7 x   15.70  gated_delta_net_cuda
+     337 us    65.7 x    5.12  dsv4_hc_pre
+     293 us    24.7 x   11.90  ssm_conv_state
+     258 us    65.7 x    3.93  dsv4_hc_post_cont
+     248 us    24.6 x   10.08  rms_norm_mul_rope
+     245 us    76.2 x    3.22  scale_f32
+     226 us    32.9 x    6.87  gp100_moe_reduce
+     201 us     0.8 x  261.94  gp100_mmvq_q6_K
+     153 us    41.1 x    3.74  unary_gated_op_kernel
+     132 us     8.2 x   16.13  lightning_indexer_kernel_vec
+     114 us     8.2 x   13.92  top_k_mask_kernel
+     109 us    24.6 x    4.44  k_set_rows
+     104 us     8.2 x   12.70  k_argsort_f32_i32
+      99 us    18.7 x    5.28  k_get_rows_float
+      97 us    38.2 x    2.55  unary_op_kernel
+      62 us     8.2 x    7.58  concat_cont
+      55 us    24.6 x    2.23  fill_kernel
+      50 us     8.2 x    6.08  rope_multi
+      46 us     8.2 x    5.66  flash_attn_combine_results
+      43 us     3.1 x   13.96  gp100_mmvq_b32
+      12 us     1.5 x    8.05  gp100_rms_norm_mul_prep
+	/home/llm/p100-opt/results/trace/tgf.nsys-rep
+== tgf
+bursts 29 run 18166 us, idle between kernels 862 us
+    3972 us   291.0 x   13.65  gp100_mmvq_b32
+    2285 us    80.0 x   28.56  ggml_cuda_ar_flat_kernel
+    1433 us    80.0 x   17.91  gp100_moe_mm
+    1295 us   322.0 x    4.02  gp100_prep_act
+    1099 us    81.0 x   13.57  gp100_mmvq_q8_0_short
+     809 us   102.0 x    7.94  gp100_mmv_fp
+     663 us    81.0 x    8.18  gp100_rms_norm_mul_prep
+     553 us   120.0 x    4.61  k_bin_bcast
+     509 us    40.0 x   12.74  topk_moe_cuda
+     417 us    10.0 x   41.65  flash_attn_tile
+     408 us    30.0 x   13.61  gated_delta_net_cuda
+     402 us    80.0 x    5.02  dsv4_hc_pre
+     340 us    30.0 x   11.32  ssm_conv_state
+     321 us    80.0 x    4.01  dsv4_hc_post_cont
+     307 us   126.0 x    2.44  unary_op_kernel
+     303 us    30.0 x   10.10  rms_norm_mul_rope
+     302 us    93.0 x    3.25  scale_f32
+     265 us     1.0 x  264.58  gp100_mmvq_q6_K
+     264 us    40.0 x    6.59  gp100_moe_reduce
+     214 us    43.0 x    4.98  rms_norm_f32
+     165 us    10.0 x   16.46  lightning_indexer_kernel_vec
+     147 us    41.0 x    3.58  unary_gated_op_kernel
+     143 us    10.0 x   14.34  top_k_mask_kernel
+     132 us    30.0 x    4.41  k_set_rows
+     127 us    10.0 x   12.66  k_argsort_f32_i32
+     121 us    23.0 x    5.25  k_get_rows_float
+      95 us    11.0 x    8.60  concat_cont
+      67 us    30.0 x    2.25  fill_kernel
+      59 us    10.0 x    5.89  rope_multi
+      57 us    10.0 x    5.67  flash_attn_combine_results
+      12 us     1.0 x   12.38  cpy_scalar
+      10 us     1.0 x    9.89  conv2d_dw_kernel
+       5 us     1.0 x    4.65  reduce_rows_f32
+       3 us     1.0 x    3.37  op_clamp_kernel
+ALL DONE
+27n-r1-g0g32 g0 q4 47.04 t/s acc 0.0000 ms/cycle 21.26 [21.2-21.4] prompt_n max 421 sum 1672 prompt_ms 6114
+27n-r1-g0g32 g32 q4 43.98 t/s acc 0.0000 ms/cycle 22.74 [22.6-22.8] prompt_n max 32416 sum 65873 prompt_ms 111679
+27n-r1-g0g32 rc=0 min clock 1189 maxT 68 VRAM 15075/15075/15075/15075
+27u-r1-g0g32 g0 q4 34.93 t/s acc 0.0000 ms/cycle 28.63 [28.6-28.6] prompt_n max 421 sum 1672 prompt_ms 4034
+27u-r1-g0g32 g32 q4 33.17 t/s acc 0.0000 ms/cycle 30.15 [30.1-30.2] prompt_n max 32416 sum 65873 prompt_ms 129523
+27u-r1-g0g32 rc=0 min clock 1328 maxT 77 VRAM 6671/6671/6671/6671
+

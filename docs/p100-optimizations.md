@@ -78,7 +78,9 @@ Notes:
 
 - With these settings the 35B model uses about 15.8 GB of VRAM per GPU
 - Qwen4-35B-A3B has a 10.7 GiB embedding table, and by default only the needed rows are read from disk. On a slow disk, generation dropped from 94 to 60 t/s. Load the file into memory first with `cat <gguf> > /dev/null`. `--lazy-mode off` reads the whole table at startup and also prevented the drop (measured once)
-- The 27B numbers are from llama-bench with `GGML_CUDA_F16_CACHE_MB=10000`, which uses about 15.4 GB per GPU. In llama-server with `-c 131072` it uses 16.3 GB, so almost nothing is left. With 8000 it uses 15.1 GB, and a prompt of about 32k went from 517 to 580 t/s (measured once)
+- The 27B numbers are from llama-bench with `GGML_CUDA_F16_CACHE_MB=10000`, which uses about 15.4 GB per GPU. In llama-server with `-c 131072` it uses 16.3 GB, so almost nothing is left. With 8000 it uses 15.1 GB
+- 27B in llama-server (`-c 131072`, `GGML_CUDA_F16_CACHE_MB=8000`), upstream -> this fork, mean of 3 runs: a prompt of about 32k 511 -> 579 t/s (1.13x), generation 35.0 -> 47.1 t/s without context (1.35x) and 33.2 -> 44.0 t/s with a context of 32k (1.33x)
+- With `GGML_CUDA_F16_CACHE_MB` the first request after the start takes about 2.7 s longer, because the fp16 weights are made then. Send one short request after the start to avoid this later
 
 ## Why it was slow
 
