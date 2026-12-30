@@ -6,7 +6,7 @@ This fork makes llama.cpp faster on the Tesla P100 (Pascal, compute capability 6
 
 ## Results
 
-All numbers come from one server with 4x Tesla P100-PCIE-16GB. Each is the mean of 3 rounds that alternate between the two sides (2026-12-28 to 29). The work had two goals, so the tables have different baselines. Do not multiply the speedups.
+All numbers come from one server with 4x Tesla P100-PCIE-16GB. Unless noted, each is the mean of 3 rounds that alternate between the two sides (2026-12-28 to 30). The work had two goals, so the tables have different baselines. Do not multiply the speedups.
 
 ### llama-bench: compared with upstream (first goal)
 
@@ -29,7 +29,7 @@ The same model with MTP (K=2). The baseline is the "This fork" build of the tabl
 | 32k | 69.4 t/s | **85.2 t/s** | 1.23x | 1040 t/s | **1484 t/s** | 1.43x |
 | 64k | 63.4 t/s | **79.2 t/s** | 1.25x | 893 t/s | **1440 t/s** | 1.61x |
 
-The prompt numbers include a change of settings (`-ub 512` to `-ub 1344`). With `-ub 512` the speedup is about 1.18x at 32k and 1.33x at 64k (measured once). Generation without MTP did not get faster in this step, and it is 0.6 to 0.9% slower at 32k and 64k. The reason is `-ub 1344`, not the code: with the same `-ub` there is no difference at 64k.
+The prompt numbers include a change of settings (`-ub 512` to `-ub 1344`). With `-ub 512` the speedup is 1.15x to 1.18x at 32k and 1.31x to 1.33x at 64k (not measured in the same rounds as the baseline). Generation without MTP did not get faster in this step, and it is 0.6 to 0.9% slower at 32k and 64k. The reason is `-ub 1344`, not the code: with the same `-ub` there is no difference at 64k.
 
 ### Dense model: compared with upstream
 
