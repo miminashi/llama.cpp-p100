@@ -1,0 +1,21 @@
+new prompt 32k: prompt 32400 gen 1 RSS 13922 -> 13951 MiB, growth per request [9.1, 4.7, 5.5, 4.6, 4.7]
+new generation 1k: prompt 111 gen 1024 RSS 14963 -> 15128 MiB, growth per request [164.0, 0.1, 0.0, 0.0, 0.0]
+new short request: prompt 111 gen 1 RSS 15127 -> 15150 MiB, growth per request [19.6, 2.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+new rc=0 min clock 1265 maxT 79 VRAM 15837/15837/15837/15837
+up prompt 32k: prompt 32400 gen 1 RSS 13669 -> 13692 MiB, growth per request [3.6, 5.9, 4.7, 4.7, 4.6]
+up generation 1k: prompt 111 gen 1024 RSS 14705 -> 14873 MiB, growth per request [167.3, 0.1, 0.1, 0.0, 0.1]
+up short request: prompt 111 gen 1 RSS 14873 -> 14873 MiB, growth per request [0.0, -0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+up rc=0 min clock 1316 maxT 79 VRAM 8743/9143/8743/9143
+new-nomtp prompt 32k: prompt 32400 gen 1 RSS 13257 -> 13283 MiB, growth per request [5.7, 5.8, 4.6, 4.7, 4.8]
+new-nomtp generation 1k: prompt 111 gen 1024 RSS 14203 -> 14357 MiB, growth per request [154.0, 0.0, 0.1, 0.2, 0.1]
+new-nomtp short request: prompt 111 gen 1 RSS 14357 -> 14359 MiB, growth per request [1.8, 0.6, -0.2, 0.0, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+new-nomtp rc=0 min clock 1227 maxT 80 VRAM 14503/14503/14503/14503
+new-nccl prompt 32k: prompt 32400 gen 1 RSS 14254 -> 14282 MiB, growth per request [9.4, 4.6, 4.9, 4.9, 4.7]
+new-nccl generation 1k: prompt 111 gen 1024 RSS 15295 -> 15459 MiB, growth per request [164.1, 0.0, 0.0, 0.1, 0.0]
+new-nccl short request: prompt 111 gen 1 RSS 15459 -> 15482 MiB, growth per request [19.7, 2.7, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+new-nccl rc=0 min clock 1265 maxT 80 VRAM 15837/15837/15837/15837
+new-nograph prompt 32k: prompt 32400 gen 1 RSS 13738 -> 13766 MiB, growth per request [9.0, 4.6, 4.7, 5.2, 4.7]
+new-nograph generation 1k: prompt 111 gen 1024 RSS 14779 -> 14943 MiB, growth per request [164.1, 0.0, 0.1, 0.0, 0.1]
+new-nograph short request: prompt 111 gen 1 RSS 14943 -> 14943 MiB, growth per request [0.2, -0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+new-nograph rc=0 min clock 1227 maxT 79 VRAM 15765/15765/15765/15765
+ALL DONE

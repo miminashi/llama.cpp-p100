@@ -1,0 +1,32 @@
+round 0 3 min: code_32 1445/75.1, prose_64 1469/80.6, code_120 1364/66.5; VRAM,temp 15839, 76 | 15839, 69 | 15839, 65 | 15839, 65 | ; RSS 15995 MiB
+round 1 6 min: code_32 1486/77.1, prose_64 1468/80.4, code_120 1367/66.6; VRAM,temp 15839, 75 | 15839, 66 | 15839, 68 | 15839, 68 | ; RSS 17126 MiB
+round 2 9 min: code_32 1494/77.2, prose_64 1470/80.5, code_120 1366/66.5; VRAM,temp 15839, 75 | 15839, 64 | 15839, 70 | 15839, 70 | ; RSS 17156 MiB
+round 3 12 min: code_32 1492/77.2, prose_64 1469/80.3, code_120 1365/66.6; VRAM,temp 15839, 74 | 15839, 63 | 15839, 73 | 15839, 73 | ; RSS 17186 MiB
+round 4 15 min: code_32 1493/77.4, prose_64 1468/80.6, code_120 1365/66.6; VRAM,temp 15839, 75 | 15839, 63 | 15839, 73 | 15839, 73 | ; RSS 17216 MiB
+round 5 18 min: code_32 1493/77.4, prose_64 1467/80.5, code_120 1366/66.6; VRAM,temp 15839, 75 | 15839, 64 | 15839, 74 | 15839, 73 | ; RSS 17246 MiB
+round 6 21 min: code_32 1494/77.3, prose_64 1468/80.4, code_120 1366/66.4; VRAM,temp 15839, 74 | 15839, 62 | 15839, 74 | 15839, 74 | ; RSS 17275 MiB
+round 7 24 min: code_32 1489/77.3, prose_64 1467/80.6, code_120 1367/66.6; VRAM,temp 15839, 75 | 15839, 64 | 15839, 74 | 15839, 73 | ; RSS 17305 MiB
+round 8 27 min: code_32 1494/77.3, prose_64 1468/80.7, code_120 1367/66.5; VRAM,temp 15839, 74 | 15839, 62 | 15839, 75 | 15839, 74 | ; RSS 17334 MiB
+round 9 30 min: code_32 1490/77.3, prose_64 1466/80.7, code_120 1366/66.4; VRAM,temp 15839, 75 | 15839, 64 | 15839, 74 | 15839, 73 | ; RSS 17363 MiB
+round 10 33 min: code_32 1492/77.1, prose_64 1467/80.6, code_120 1366/66.6; VRAM,temp 15839, 75 | 15839, 64 | 15839, 74 | 15839, 73 | ; RSS 17393 MiB
+round 11 36 min: code_32 1491/77.3, prose_64 1467/80.5, code_120 1366/66.4; VRAM,temp 15839, 74 | 15839, 63 | 15839, 74 | 15839, 73 | ; RSS 17423 MiB
+round 12 39 min: code_32 1488/77.0, prose_64 1467/80.7, code_120 1365/66.2; VRAM,temp 15839, 74 | 15839, 64 | 15839, 74 | 15839, 73 | ; RSS 17452 MiB
+round 13 42 min: code_32 1489/77.4, prose_64 1466/80.6, code_120 1366/66.5; VRAM,temp 15839, 74 | 15839, 63 | 15839, 74 | 15839, 73 | ; RSS 17482 MiB
+round 14 45 min: code_32 1493/77.4, prose_64 1468/80.5, code_120 1365/66.5; VRAM,temp 15839, 74 | 15839, 63 | 15839, 74 | 15839, 73 | ; RSS 17511 MiB
+round 15 48 min: code_32 1491/77.4, prose_64 1465/80.6, code_120 1365/66.2; VRAM,temp 15839, 74 | 15839, 63 | 15839, 74 | 15839, 73 | ; RSS 17541 MiB
+round 16 51 min: code_32 1491/77.3, prose_64 1467/80.1, code_120 1366/65.8; VRAM,temp 15839, 74 | 15839, 63 | 15839, 75 | 15839, 74 | ; RSS 17570 MiB
+round 17 54 min: code_32 1490/77.5, prose_64 1467/80.4, code_120 1365/65.8; VRAM,temp 15839, 74 | 15839, 63 | 15839, 74 | 15839, 74 | ; RSS 17600 MiB
+round 18 57 min: code_32 1489/76.4, prose_64 1467/80.5, code_120 1363/66.3; VRAM,temp 15839, 74 | 15839, 63 | 15839, 75 | 15839, 74 | ; RSS 17629 MiB
+round 19 60 min: code_32 1496/77.3, prose_64 1467/80.4, code_120 1365/66.5; VRAM,temp 15839, 75 | 15839, 64 | 15839, 75 | 15839, 74 | ; RSS 17659 MiB
+round 20 63 min: code_32 1491/77.5, prose_64 1466/80.2, code_120 1364/66.5; VRAM,temp 15839, 74 | 15839, 64 | 15839, 74 | 15839, 72 | ; RSS 17688 MiB
+soak rc=0 min clock 1189 maxT 80 VRAM 15839/15839/15839/15839
+soak CPU clock below 3 GHz: 30 of 3739 s
+      8             Double Bit            
+      4         Double Bit ECC                    : 0
+      2         Pending                           : Disabled
+      2         Pending                           : Enabled
+     16         Pending                           : N/A
+      4         Pending Page Blacklist            : No
+      4     Retired Pages
+ALL DONE
+
