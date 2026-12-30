@@ -29,7 +29,9 @@ The same model with MTP (K=2). The baseline is the "This fork" build of the tabl
 | 32k | 69.4 t/s | **85.2 t/s** | 1.23x | 1040 t/s | **1484 t/s** | 1.43x |
 | 64k | 63.4 t/s | **79.2 t/s** | 1.25x | 893 t/s | **1440 t/s** | 1.61x |
 
-The prompt numbers include a change of settings (`-ub 512` to `-ub 1344`). With `-ub 512` the speedup is 1.15x to 1.18x at 32k and 1.31x to 1.33x at 64k (not measured in the same rounds as the baseline). Generation without MTP did not get faster in this step, and it is 0.6 to 0.9% slower at 32k and 64k. The reason is `-ub 1344`, not the code: with the same `-ub` there is no difference at 64k.
+The prompt numbers include a change of settings (`-ub 512` to `-ub 1344`). With `-ub 512` on both sides the speedup is 1.17x at 32k and 1.34x at 64k (mean of 2 alternating runs). Generation without MTP did not get faster in this step, and it is 0.6 to 0.9% slower at 32k and 64k. The reason is `-ub 1344`, not the code: with the same `-ub` there is no difference at 64k.
+
+Upstream also gets faster at prompt processing with a larger `-ub`. With `-ub 4096` upstream reached 891 t/s at 32k and 712 t/s at 64k. This fork with the settings above, measured in the same rounds, reached 1483 t/s and 1455 t/s, about 1.7x and 2.0x (mean of 2 runs; the GPU clock dropped in one of the upstream runs, so the ratios are approximate).
 
 ### Dense model: compared with upstream
 
@@ -82,7 +84,8 @@ Notes:
 - Qwen4-35B-A3B has a 10.7 GiB embedding table, and by default only the needed rows are read from disk. On a slow disk, generation dropped from 94 to 60 t/s. `--lazy-mode off` reads the whole table into memory at startup and prevents this drop. Generation was as fast as with the table already in memory (within 0.6% in 3 comparisons). A start with the file not in memory took about 47 s (measured once)
 - The 27B numbers are from llama-bench with `GGML_CUDA_F16_CACHE_MB=10000`, which uses about 15.4 GB per GPU. In llama-server with `-c 131072` it uses 16.3 GB, so almost nothing is left. With 8000 it uses 15.1 GB
 - **For long prompts with the 27B model, use `-ub 4096 -b 8192` without `GGML_CUDA_F16_CACHE_MB`**. A prompt of about 32k runs at 618 t/s with 8.5 GB of VRAM per GPU. With `-ub 512` it is about 517 t/s without the cache and 579 t/s with 8000 MB (15.1 GB). Adding a cache of 4000 MB to `-ub 4096` gives only about 1%. The cache helps with short prompts of a few hundred tokens
-- Generation of the 27B model in llama-server (`-c 131072`), upstream -> this fork: 35.0 -> 47.1 t/s without context (1.35x) and 33.2 -> 44.0 t/s with a context of 32k (1.33x), mean of 3 runs. The speed is the same without the cache
+- Generation of the 27B model in llama-server (`-c 131072`), upstream -> this fork: 35.0 -> 47.1 t/s without context (1.35x) and 33.2 -> 44.0 t/s with a context of 32k (1.33x), mean of 3 runs. It is the same with `-ub 4096` and no cache (34.9 -> 47.1 t/s and 33.2 -> 44.1 t/s, mean of 2 runs)
+- For MTP, 2 draft tokens (`--spec-draft-n-max 2`) are recommended. With the 35B model, 2 is about 7% faster than 3 with a context of 32k (84.1 against 78.9 t/s). Without context the difference is too small to tell (100.2 against 98.5 t/s). Each comparison uses 48 questions
 - With `GGML_CUDA_F16_CACHE_MB` the fp16 weights are made in the warmup at startup. The start takes about 3 s longer, but the prompt processing of the first request (850 tokens) went from 4.38 to 1.67 s (mean of 3 runs). With `--no-warmup` they are made at the first request
 - **Turn MTP off for 4 users at the same time** (`-np 4`, without `--spec-type` and `--spec-draft-n-max`). With the 35B model, 4 users together get 79.7 t/s without MTP and 48.6 t/s with it (about 1.6x). For one user MTP is faster, 51.5 against 47.8 t/s. All values include the processing of prompts of about 2k tokens and are the mean of 2 runs
 
@@ -107,7 +110,7 @@ Each effect is the A/B result of that step. The base code differs between steps,
 | Computes the MoE with fp16 for a few tokens | Generation 57.6 -> 62.7 t/s | `mmid-nodp4a.cu`, `mmvq-gp100.cu` |
 | Fuses norm + activation conversion, and gate / up / GLU | Generation 62.5 -> 65.7 t/s | `fusion.cu`, `mmvq-gp100.cu` |
 | Hyper-connections without 64-bit divisions and repeated reads | Prompt processing +2.9% and +1.6% | `dsv4-hc.cu` |
-| Sparse attention computes only the selected rows ([figure](#fig-k3)) | Prompt processing (llama-server, `-ub 512`, includes the MTP changes): about 1.18x at 32k, 1.33x at 64k | `fattn-tile.cuh`, `fattn.cu` |
+| Sparse attention computes only the selected rows ([figure](#fig-k3)) | Prompt processing (llama-server, `-ub 512`, includes the MTP changes): 1.17x at 32k, 1.34x at 64k | `fattn-tile.cuh`, `fattn.cu` |
 | Keeps transposed fp16 copies of the weights in free VRAM ([figure](#fig-k4)) | 27B prompt processing 606 -> 752 t/s (measured once) | `f16-cache.cu`, `mm.cu` |
 
 ### 2. Less waiting, and MTP

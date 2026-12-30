@@ -1,0 +1,12 @@
+252 runs, 39 s
+base runs 126 {'pass': 123, 'zero run': 2, 'ABORT': 1} cases {'ok': 443, 'unsup': 2}
+   zero run 2 TWO-13 TWO-14
+   ABORT 1 TWO-5
+   unique cases 445 Counter({'ok': 443, 'unsup': 2})
+new runs 126 {'pass': 123, 'zero run': 2, 'ABORT': 1} cases {'ok': 443, 'unsup': 2}
+   zero run 2 TWO-13 TWO-14
+   ABORT 1 TWO-5
+   unique cases 445 Counter({'ok': 443, 'unsup': 2})
+ok in base, not ok in new: []
+ok only in new: Counter()
+ALL DONE

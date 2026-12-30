@@ -1,0 +1,73 @@
+up-u512-r0 pp32 code n 32400 680.4 t/s
+up-u512-r0 pp32 prose n 32400 700.0 t/s
+up-u512-r0 pp64 code n 65200 573.3 t/s
+up-u512-r0 pp64 prose n 65200 584.1 t/s
+up-u512-r0 rc=0 min clock 1189 maxT 79 VRAM 8743/9143/8743/9143
+up-u2048-r0 pp32 code n 32400 824.1 t/s
+up-u2048-r0 pp32 prose n 32400 853.4 t/s
+up-u2048-r0 pp64 code n 65200 674.9 t/s
+up-u2048-r0 pp64 prose n 65200 680.8 t/s
+up-u2048-r0 rc=0 min clock 784 ** THROTTLED ** maxT 80 VRAM 10851/11251/10851/11251
+up-u4096-r0 pp32 code n 32400 877.0 t/s
+up-u4096-r0 pp32 prose n 32400 908.3 t/s
+up-u4096-r0 pp64 code n 65200 708.6 t/s
+up-u4096-r0 pp64 prose n 65200 714.6 t/s
+up-u4096-r0 rc=0 min clock 1164 maxT 80 VRAM 13673/14073/13673/14073
+new-u1344-r0 pp32 code n 32400 1456.7 t/s
+new-u1344-r0 pp32 prose n 32400 1515.8 t/s
+new-u1344-r0 pp64 code n 65200 1450.6 t/s
+new-u1344-r0 pp64 prose n 65200 1457.3 t/s
+new-u1344-r0 rc=0 min clock 1189 maxT 80 VRAM 15825/15825/15825/15825
+newx1-u1344-r0 pp32 code n 32400 1425.6 t/s
+newx1-u1344-r0 pp32 prose n 32400 1466.4 t/s
+newx1-u1344-r0 pp64 code n 65200 1411.1 t/s
+newx1-u1344-r0 pp64 prose n 65200 1415.9 t/s
+newx1-u1344-r0 rc=0 min clock 696 ** THROTTLED ** maxT 80 VRAM 10557/10557/10557/10557
+newx1-u2048-r0 pp32 code n 32400 1503.2 t/s
+newx1-u2048-r0 pp32 prose n 32400 1544.4 t/s
+newx1-u2048-r0 pp64 code n 65200 1498.3 t/s
+newx1-u2048-r0 pp64 prose n 65200 1479.6 t/s
+newx1-u2048-r0 rc=0 min clock 1164 maxT 80 VRAM 11391/11391/11391/11391
+newx1-u4096-r0 pp32 code n 32400 1544.6 t/s
+newx1-u4096-r0 pp32 prose n 32400 1608.3 t/s
+newx1-u4096-r0 pp64 code n 65200 1559.7 t/s
+newx1-u4096-r0 pp64 prose n 65200 1547.4 t/s
+newx1-u4096-r0 rc=0 min clock 1189 maxT 80 VRAM 13835/13835/13835/13835
+newx1-u4096-r1 pp32 code n 32400 1540.8 t/s
+newx1-u4096-r1 pp32 prose n 32400 1599.1 t/s
+newx1-u4096-r1 pp64 code n 65200 1547.8 t/s
+newx1-u4096-r1 pp64 prose n 65200 1553.6 t/s
+newx1-u4096-r1 rc=0 min clock 1151 maxT 80 VRAM 13835/13835/13835/13835
+newx1-u2048-r1 pp32 code n 32400 1504.9 t/s
+newx1-u2048-r1 pp32 prose n 32400 1543.6 t/s
+newx1-u2048-r1 pp64 code n 65200 1496.2 t/s
+newx1-u2048-r1 pp64 prose n 65200 1479.7 t/s
+newx1-u2048-r1 rc=0 min clock 1126 ** THROTTLED ** maxT 80 VRAM 11391/11391/11391/11391
+newx1-u1344-r1 pp32 code n 32400 1428.5 t/s
+newx1-u1344-r1 pp32 prose n 32400 1464.2 t/s
+newx1-u1344-r1 pp64 code n 65200 1417.3 t/s
+newx1-u1344-r1 pp64 prose n 65200 1417.8 t/s
+newx1-u1344-r1 rc=0 min clock 1215 maxT 80 VRAM 10557/10557/10557/10557
+new-u1344-r1 pp32 code n 32400 1449.3 t/s
+new-u1344-r1 pp32 prose n 32400 1510.8 t/s
+new-u1344-r1 pp64 code n 65200 1449.9 t/s
+new-u1344-r1 pp64 prose n 65200 1463.8 t/s
+new-u1344-r1 rc=0 min clock 1227 maxT 80 VRAM 15825/15825/15825/15825
+up-u4096-r1 pp32 code n 32400 872.9 t/s
+up-u4096-r1 pp32 prose n 32400 905.5 t/s
+up-u4096-r1 pp64 code n 65200 711.2 t/s
+up-u4096-r1 pp64 prose n 65200 715.3 t/s
+up-u4096-r1 rc=0 min clock 974 ** THROTTLED ** maxT 80 VRAM 13673/14073/13673/14073
+up-u2048-r1 pp32 code n 32400 824.2 t/s
+up-u2048-r1 pp32 prose n 32400 853.1 t/s
+up-u2048-r1 pp64 code n 65200 673.0 t/s
+up-u2048-r1 pp64 prose n 65200 684.1 t/s
+up-u2048-r1 rc=0 min clock 885 ** THROTTLED ** maxT 80 VRAM 10851/11251/10851/11251
+up-u512-r1 pp32 code n 32400 681.0 t/s
+up-u512-r1 pp32 prose n 32400 699.0 t/s
+up-u512-r1 pp64 code n 65200 573.2 t/s
+up-u512-r1 pp64 prose n 65200 583.4 t/s
+up-u512-r1 rc=0 min clock 1316 maxT 79 VRAM 8743/9143/8743/9143
+ALL DONE
+
+[exited with code 0]
