@@ -1,0 +1,88 @@
+0.00.084.785 W DEPRECATED: argument '-c' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.084.791 W DEPRECATED: argument '-b' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.084.793 W DEPRECATED: argument '--chunks' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.086.646 W common_fit_params: failed to fit params to free device memory: llama_params_fit is not implemented for SPLIT_MODE_TENSOR, abort
+0.00.784.453 W model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+0.00.784.462 W model has unused tensor blk.40.hc_attn_up.weight (size = 1441792 bytes) -- ignoring
+0.00.784.487 W model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1464320 bytes) -- ignoring
+0.00.784.555 W model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+0.00.784.559 W model has unused tensor blk.40.hc_ffn_up.weight (size = 1441792 bytes) -- ignoring
+0.00.784.582 W model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1464320 bytes) -- ignoring
+0.00.784.677 W model has unused tensor blk.40.attn_q.weight (size = 11534336 bytes) -- ignoring
+0.00.784.700 W model has unused tensor blk.40.attn_k.weight (size = 720896 bytes) -- ignoring
+0.00.784.725 W model has unused tensor blk.40.attn_v.weight (size = 720896 bytes) -- ignoring
+0.00.784.757 W model has unused tensor blk.40.attn_output.weight (size = 5767168 bytes) -- ignoring
+0.00.784.781 W model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+0.00.784.787 W model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+0.00.784.792 W model has unused tensor blk.40.indexer.q_proj.weight (size = 2097152 bytes) -- ignoring
+0.00.784.815 W model has unused tensor blk.40.indexer.k_proj.weight (size = 524288 bytes) -- ignoring
+0.00.784.839 W model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+0.00.784.843 W model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+0.00.784.847 W model has unused tensor blk.40.ffn_gate_inp.weight (size = 2097152 bytes) -- ignoring
+0.00.784.870 W model has unused tensor blk.40.ffn_down_exps.weight (size = 184549376 bytes) -- ignoring
+0.00.784.916 W model has unused tensor blk.40.ffn_gate_exps.weight (size = 184549376 bytes) -- ignoring
+0.00.784.940 W model has unused tensor blk.40.ffn_up_exps.weight (size = 184549376 bytes) -- ignoring
+0.00.784.965 W model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+0.00.784.991 W model has unused tensor blk.40.ffn_gate_shexp.weight (size = 720896 bytes) -- ignoring
+0.00.785.015 W model has unused tensor blk.40.ffn_up_shexp.weight (size = 720896 bytes) -- ignoring
+0.00.785.039 W model has unused tensor blk.40.ffn_down_shexp.weight (size = 720896 bytes) -- ignoring
+0.00.785.064 W model has unused tensor blk.40.nextn.eh_proj.weight (size = 5767168 bytes) -- ignoring
+0.00.785.088 W model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+0.00.785.094 W model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+0.00.785.099 W model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+0.00.785.104 W model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1441792 bytes) -- ignoring
+0.00.785.128 W model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1441792 bytes) -- ignoring
+0.10.426.056 W resolve_fused_ops: layer 3 is assigned to device Meta() but Flash Attention over K/V rows is assigned to device CPU (usually due to missing support)
+0.10.426.060 W resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
+0.10.483.695 I cmn          init: llama threadpool init, n_threads = 40
+0.10.936.537 I 
+0.10.936.667 I system_info: n_threads = 40 (n_threads_batch = 40) / 80 | CUDA : ARCHS = 600 | USE_GRAPHS = 1 | FA_QUANTS = all | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.15.781.852 I kl_divergence: computing over 4 chunks, n_ctx=32768, batch_size=8192, n_seq=1
+1.15.266.734 I kl_divergence: 59.48 seconds per pass - ETA 3.95 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       6.9284 ±    0.1369       0.00119 ±    0.00175       0.01681 ±    0.00032     3.549 ±  0.071 %    93.640 ±  0.191 %
+   2       6.8658 ±    0.0975       0.00123 ±    0.00119       0.01563 ±    0.00022     3.438 ±  0.054 %    94.033 ±  0.131 %
+   3       7.2172 ±    0.0847       0.00081 ±    0.00101       0.01601 ±    0.00019     3.421 ±  0.047 %    93.957 ±  0.107 %
+   4       6.7821 ±    0.0679       0.00040 ±    0.00086       0.01581 ±    0.00020     3.423 ±  0.041 %    94.043 ±  0.092 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   6.782094 ±   0.067883
+Mean PPL(base)                :   6.779405 ±   0.067708
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.63%
+Mean ln(PPL(Q)/PPL(base))     :   0.000397 ±   0.000859
+Mean PPL(Q)/PPL(base)         :   1.000397 ±   0.000860
+Mean PPL(Q)-PPL(base)         :   0.002689 ±   0.005827
+
+====== KL divergence statistics ======
+Mean    KLD:   0.015811 ±   0.000204
+Maximum KLD:   8.354780
+99.9%   KLD:   0.430595
+99.0%   KLD:   0.135906
+95.0%   KLD:   0.053203
+90.0%   KLD:   0.034463
+Median  KLD:   0.007668
+10.0%   KLD:   0.000043
+ 5.0%   KLD:   0.000007
+ 1.0%   KLD:  -0.000000
+ 0.1%   KLD:  -0.000014
+Minimum KLD:  -0.000296
+
+====== Token probability statistics ======
+Mean    Δp:  0.027 ± 0.013 %
+Maximum Δp: 71.355%
+99.9%   Δp: 20.398%
+99.0%   Δp: 10.151%
+95.0%   Δp:  5.089%
+90.0%   Δp:  2.992%
+75.0%   Δp:  0.541%
+Median  Δp:  0.000%
+25.0%   Δp: -0.498%
+10.0%   Δp: -2.835%
+ 5.0%   Δp: -4.930%
+ 1.0%   Δp: -10.133%
+ 0.1%   Δp: -21.508%
+Minimum Δp: -77.371%
+RMS Δp    :  3.423 ± 0.041 %
+Same top p: 94.043 ± 0.092 %
+

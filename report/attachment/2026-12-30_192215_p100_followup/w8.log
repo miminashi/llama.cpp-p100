@@ -1,0 +1,41 @@
+new-d2-r0 clients 1: wall 9.9 s, output 51.7 t/s total, each 86.0 t/s, prompt tokens 3939, acc 0.743, ok 2/2
+new-d2-r0 clients 2: wall 28.5 s, output 35.9 t/s total, each 22.5 t/s, prompt tokens 7554, acc 0.828, ok 4/4
+new-d2-r0 clients 4: wall 42.8 s, output 47.8 t/s total, each 16.2 t/s, prompt tokens 16684, acc 0.751, ok 8/8
+new-d2-r0 rc=0 min clock 1189 maxT 70 VRAM 15481/15481/15481/15481
+new-d0-r0 clients 1: wall 10.7 s, output 47.7 t/s total, each 67.6 t/s, prompt tokens 3939, acc 0.000, ok 2/2
+new-d0-r0 clients 2: wall 45.4 s, output 22.6 t/s total, each 12.8 t/s, prompt tokens 7554, acc 0.000, ok 4/4
+new-d0-r0 clients 4: wall 25.8 s, output 79.5 t/s total, each 34.7 t/s, prompt tokens 16684, acc 0.000, ok 8/8
+new-d0-r0 rc=0 min clock 1328 maxT 71 VRAM 14291/14291/14291/14291
+up-d0-r0 clients 1: wall 22.0 s, output 23.3 t/s total, each 30.5 t/s, prompt tokens 3939, acc 0.000, ok 2/2
+up-d0-r0 clients 2: wall 84.8 s, output 12.1 t/s total, each 6.8 t/s, prompt tokens 7554, acc 0.000, ok 4/4
+up-d0-r0 clients 4: wall 41.9 s, output 48.8 t/s total, each 23.1 t/s, prompt tokens 16684, acc 0.000, ok 8/8
+up-d0-r0 rc=0 min clock 1189 maxT 69 VRAM 8175/8175/8175/8175
+new-d1-r0 clients 1: wall 10.2 s, output 50.4 t/s total, each 82.5 t/s, prompt tokens 3939, acc 0.841, ok 2/2
+new-d1-r0 clients 2: wall 35.6 s, output 28.8 t/s total, each 17.1 t/s, prompt tokens 7554, acc 0.890, ok 4/4
+new-d1-r0 clients 4: wall 33.4 s, output 61.2 t/s total, each 22.4 t/s, prompt tokens 16684, acc 0.837, ok 8/8
+new-d1-r0 rc=0 min clock 1189 maxT 71 VRAM 15283/15283/15283/15283
+up-d2-r0 clients 1: wall 16.2 s, output 31.7 t/s total, each 50.9 t/s, prompt tokens 3939, acc 0.756, ok 2/2
+up-d2-r0 clients 2: wall 48.7 s, output 21.0 t/s total, each 12.9 t/s, prompt tokens 7554, acc 0.878, ok 4/4
+up-d2-r0 clients 4: wall 54.5 s, output 37.6 t/s total, each 13.5 t/s, prompt tokens 16684, acc 0.774, ok 8/8
+up-d2-r0 rc=0 min clock 1189 maxT 72 VRAM 8749/9163/8749/9163
+up-d2-r1 clients 1: wall 16.1 s, output 31.8 t/s total, each 51.4 t/s, prompt tokens 3939, acc 0.756, ok 2/2
+up-d2-r1 clients 2: wall 48.7 s, output 21.0 t/s total, each 12.9 t/s, prompt tokens 7554, acc 0.878, ok 4/4
+up-d2-r1 clients 4: wall 57.7 s, output 35.5 t/s total, each 12.6 t/s, prompt tokens 16684, acc 0.737, ok 8/8
+up-d2-r1 rc=0 min clock 1189 maxT 73 VRAM 8749/9149/8749/9149
+new-d1-r1 clients 1: wall 10.1 s, output 50.6 t/s total, each 82.4 t/s, prompt tokens 3939, acc 0.841, ok 2/2
+new-d1-r1 clients 2: wall 35.5 s, output 28.8 t/s total, each 17.1 t/s, prompt tokens 7554, acc 0.890, ok 4/4
+new-d1-r1 clients 4: wall 31.8 s, output 64.4 t/s total, each 24.3 t/s, prompt tokens 16684, acc 0.890, ok 8/8
+new-d1-r1 rc=0 min clock 1189 maxT 72 VRAM 15283/15283/15283/15283
+up-d0-r1 clients 1: wall 22.2 s, output 23.0 t/s total, each 30.0 t/s, prompt tokens 3939, acc 0.000, ok 2/2
+up-d0-r1 clients 2: wall 85.5 s, output 12.0 t/s total, each 6.7 t/s, prompt tokens 7554, acc 0.000, ok 4/4
+up-d0-r1 clients 4: wall 42.2 s, output 48.6 t/s total, each 21.2 t/s, prompt tokens 16684, acc 0.000, ok 8/8
+up-d0-r1 rc=0 min clock 1189 maxT 70 VRAM 8175/8175/8175/8175
+new-d0-r1 clients 1: wall 10.7 s, output 47.9 t/s total, each 67.9 t/s, prompt tokens 3939, acc 0.000, ok 2/2
+new-d0-r1 clients 2: wall 45.0 s, output 22.8 t/s total, each 12.9 t/s, prompt tokens 7554, acc 0.000, ok 4/4
+new-d0-r1 clients 4: wall 25.6 s, output 79.9 t/s total, each 34.8 t/s, prompt tokens 16684, acc 0.000, ok 8/8
+new-d0-r1 rc=0 min clock 1189 maxT 72 VRAM 14293/14293/14293/14293
+new-d2-r1 clients 1: wall 10.0 s, output 51.3 t/s total, each 85.3 t/s, prompt tokens 3939, acc 0.743, ok 2/2
+new-d2-r1 clients 2: wall 28.6 s, output 35.8 t/s total, each 22.4 t/s, prompt tokens 7554, acc 0.828, ok 4/4
+new-d2-r1 clients 4: wall 41.4 s, output 49.4 t/s total, each 17.0 t/s, prompt tokens 16684, acc 0.792, ok 8/8
+new-d2-r1 rc=0 min clock 1189 maxT 72 VRAM 15481/15481/15481/15481
+ALL DONE

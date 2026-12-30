@@ -1,0 +1,59 @@
+diff --git a/ggml/src/ggml-cuda/mmvq-gp100.cu b/ggml/src/ggml-cuda/mmvq-gp100.cu
+index e28fe2175..348c51730 100644
+--- a/ggml/src/ggml-cuda/mmvq-gp100.cu
++++ b/ggml/src/ggml-cuda/mmvq-gp100.cu
+@@ -1266,6 +1266,12 @@ static void gp100_dispatch_q8_0_short(const ggml_tensor * src0, const half * y,
+     }
+ }
+ 
++// experiment: rows per warp (tens) and warps per row (ones) for Q8_0 with 128 to 2047 rows and several columns, 0: generic kernel
++static int gp100_q8nc_mode() {
++    static const int mode = getenv("GGML_CUDA_Q8NC") ? atoi(getenv("GGML_CUDA_Q8NC")) : 0;
++    return mode;
++}
++
+ static bool gp100_is_q8_0_short(const ggml_tensor * src0) {
+     return src0->type == GGML_TYPE_Q8_0 && (src0->ne[0] == 128 || src0->ne[0] == 256) && src0->ne[1] >= 64 && src0->nb[1] == ggml_row_size(src0->type, src0->ne[0]);
+ }
+@@ -1397,12 +1403,15 @@ static __global__ void __launch_bounds__(128) gp100_mmvq_b32_nc(
+             }
+         }
+         __syncthreads();
+-        if (warp != 0) {
++        if (warp % KS != 0) {
+             return;
+         }
+ #pragma unroll
+         for (int i = 0; i < NC * R; i++) {
+-            sum[i] = red[0][i] + red[1][i] + red[2][i] + red[3][i];
++            sum[i] = red[warp][i] + red[warp + 1][i];
++            if constexpr (KS == 4) {
++                sum[i] += red[warp + 2][i] + red[warp + 3][i];
++            }
+         }
+     }
+     if (lane == 0) {
+@@ -1624,7 +1633,7 @@ bool ggml_cuda_gp100_mmvq_supported(const int cc, const ggml_tensor * src0, cons
+     if (ncols < 1 || ncols > 8 || gp100_ncols(dst) != ncols || src1->ne[1] != dst->ne[1] ||
+         (ncols > 1 && (fusion || (src0->type != GGML_TYPE_Q4_K && src0->type != GGML_TYPE_Q5_K &&
+                                   src0->type != GGML_TYPE_IQ4_XS &&
+-                                  src0->type != GGML_TYPE_Q3_K && !(src0->type == GGML_TYPE_Q8_0 && src0->ne[1] >= 2048) &&
++                                  src0->type != GGML_TYPE_Q3_K && !(src0->type == GGML_TYPE_Q8_0 && src0->ne[1] >= (gp100_q8nc_mode() ? 128 : 2048)) &&
+                                   !(src0->type == GGML_TYPE_Q6_K && ncols <= 4))))) {
+         // Multi-column Q8_0 takes large matrices only: at 4 columns it wins there (0.178 -> 0.085 ms) but the
+         // 24-row alpha/beta projections run only 24 blocks and lose (8 -> 10 us each). IQ4_NL stays generic: its
+@@ -1781,6 +1790,14 @@ static void gp100_launch_nc(const void * W, const half * y, const float2 * ys, c
+     } else if constexpr (type == GGML_TYPE_Q8_0) {
+         // large matrices only (the support gate keeps short ones on the generic kernel), 4 rows per warp
+         // (in situ at 4 columns: R=1 0.133, R=2 0.122, R=4 0.085 ms)
++        if (nrows < 2048) {
++            switch (gp100_q8nc_mode()) {
++#define Q8NC(M, R_, KS_) case M: gp100_mmvq_b32_nc<type, R_, KS_, NC><<<(nrows + 4/KS_*R_ - 1) / (4/KS_*R_), 128, 0, stream>>>(W, y, ys, dst, nrows, nsb, stride_row, stride_dst); return;
++                Q8NC(14, 1, 4) Q8NC(12, 1, 2) Q8NC(11, 1, 1) Q8NC(24, 2, 4) Q8NC(22, 2, 2) Q8NC(21, 2, 1) Q8NC(42, 4, 2) Q8NC(44, 4, 4)
++#undef Q8NC
++                default: break;
++            }
++        }
+         gp100_mmvq_b32_nc<type, 4, 1, NC><<<(nrows + 15) / 16, 128, 0, stream>>>(W, y, ys, dst, nrows, nsb, stride_row, stride_dst);
+     } else if constexpr (type == GGML_TYPE_IQ4_XS) {
+         gp100_mmvq_iq4_xs_nc<R, NC><<<nblocks, 128, 0, stream>>>(W, y, ys, dst, nrows, nsb, stride_row, stride_dst);

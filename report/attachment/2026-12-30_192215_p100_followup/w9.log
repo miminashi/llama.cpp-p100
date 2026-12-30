@@ -1,0 +1,61 @@
+patching file common/common.cpp
+build f16warm rc=0
+[452/454] Linking CXX executable bin/llama-bench
+[453/454] Linking CXX shared library bin/libllama-server-impl.so
+[454/454] Linking CXX executable bin/llama-server
+27-step10-r0 prompt ms [4504, 1604, 1437] tokens [850, 822, 657] text 5f211a0a
+27-step10-r0 rc=0 min clock 1189 maxT 61 VRAM 15039/15039/15039/15039
+27-step10-r0 CPU clock below 3 GHz: 0 of 17 s
+0.06.987.378 I srv  server_run_i: model loaded
+27-f16warm-r0 prompt ms [1670, 1618, 1442] tokens [850, 822, 657] text 5f211a0a
+27-f16warm-r0 rc=0 min clock 1189 maxT 62 VRAM 15037/15037/15037/15037
+27-f16warm-r0 CPU clock below 3 GHz: 0 of 17 s
+0.10.041.143 I srv  server_run_i: model loaded
+27-f16warm-r1 prompt ms [1669, 1607, 1440] tokens [850, 822, 657] text 5f211a0a
+27-f16warm-r1 rc=0 min clock 1328 maxT 63 VRAM 15037/15037/15037/15037
+27-f16warm-r1 CPU clock below 3 GHz: 0 of 17 s
+0.09.911.845 I srv  server_run_i: model loaded
+27-step10-r1 prompt ms [4384, 1607, 1438] tokens [850, 822, 657] text 5f211a0a
+27-step10-r1 rc=0 min clock 1189 maxT 64 VRAM 15039/15039/15039/15039
+27-step10-r1 CPU clock below 3 GHz: 0 of 16 s
+0.07.023.786 I srv  server_run_i: model loaded
+27-step10-r2 prompt ms [4265, 1602, 1440] tokens [850, 822, 657] text 5f211a0a
+27-step10-r2 rc=0 min clock 1328 maxT 65 VRAM 15039/15039/15039/15039
+27-step10-r2 CPU clock below 3 GHz: 0 of 17 s
+0.06.987.625 I srv  server_run_i: model loaded
+27-f16warm-r2 prompt ms [1677, 1614, 1440] tokens [850, 822, 657] text 5f211a0a
+27-f16warm-r2 rc=0 min clock 1189 maxT 67 VRAM 15037/15037/15037/15037
+27-f16warm-r2 CPU clock below 3 GHz: 0 of 17 s
+0.09.922.605 I srv  server_run_i: model loaded
+lazy-auto-r0 g0 q8 103.57 t/s acc 0.8730 ms/cycle 26.34 [25.6-26.8] prompt_n max 419 sum 3336 prompt_ms 4948
+lazy-auto-r0 g32 q8 85.82 t/s acc 0.7495 ms/cycle 28.92 [28.4-29.5] prompt_n max 32415 sum 72921 prompt_ms 51733
+lazy-auto-r0 rc=0 min clock 1328 maxT 77 VRAM 15839/15839/15839/15839
+lazy-auto-r0 CPU clock below 3 GHz: 5 of 144 s
+0.21.531.918 I srv  server_run_i: model loaded
+lazy-off-r0 g0 q8 103.83 t/s acc 0.8730 ms/cycle 26.28 [25.8-26.7] prompt_n max 419 sum 3336 prompt_ms 4881
+lazy-off-r0 g32 q8 86.27 t/s acc 0.7495 ms/cycle 28.76 [28.2-29.4] prompt_n max 32415 sum 72921 prompt_ms 51177
+lazy-off-r0 rc=0 min clock 1303 maxT 80 VRAM 15839/15839/15839/15839
+lazy-off-r0 CPU clock below 3 GHz: 1 of 144 s
+0.21.973.052 I srv  server_run_i: model loaded
+lazy-off-r1 g0 q8 103.17 t/s acc 0.8705 ms/cycle 26.37 [25.7-27.6] prompt_n max 421 sum 3340 prompt_ms 4900
+lazy-off-r1 g32 q8 88.85 t/s acc 0.7932 ms/cycle 28.91 [28.4-30.0] prompt_n max 32416 sum 72915 prompt_ms 51223
+lazy-off-r1 rc=0 min clock 1328 maxT 80 VRAM 15839/15839/15839/15839
+lazy-off-r1 CPU clock below 3 GHz: 1 of 143 s
+0.21.931.406 I srv  server_run_i: model loaded
+lazy-auto-r1 g0 q8 103.18 t/s acc 0.8705 ms/cycle 26.37 [25.7-27.4] prompt_n max 421 sum 3340 prompt_ms 4919
+lazy-auto-r1 g32 q8 88.80 t/s acc 0.7932 ms/cycle 28.93 [28.5-30.1] prompt_n max 32416 sum 72915 prompt_ms 51611
+lazy-auto-r1 rc=0 min clock 1328 maxT 79 VRAM 15839/15839/15839/15839
+lazy-auto-r1 CPU clock below 3 GHz: 0 of 142 s
+0.21.421.091 I srv  server_run_i: model loaded
+lazy-auto-r2 g0 q8 97.70 t/s acc 0.7904 ms/cycle 26.25 [25.7-27.2] prompt_n max 420 sum 3342 prompt_ms 4939
+lazy-auto-r2 g32 q8 79.59 t/s acc 0.6563 ms/cycle 28.89 [28.5-29.5] prompt_n max 32417 sum 72921 prompt_ms 51830
+lazy-auto-r2 rc=0 min clock 1316 maxT 79 VRAM 15839/15839/15839/15839
+lazy-auto-r2 CPU clock below 3 GHz: 2 of 148 s
+0.21.542.798 I srv  server_run_i: model loaded
+lazy-off-r2 g0 q8 97.80 t/s acc 0.7904 ms/cycle 26.22 [25.9-27.5] prompt_n max 420 sum 3342 prompt_ms 4902
+lazy-off-r2 g32 q8 79.70 t/s acc 0.6563 ms/cycle 28.85 [28.3-29.6] prompt_n max 32417 sum 72921 prompt_ms 51469
+lazy-off-r2 rc=0 min clock 1328 maxT 79 VRAM 15839/15839/15839/15839
+lazy-off-r2 CPU clock below 3 GHz: 2 of 148 s
+0.22.010.785 I srv  server_run_i: model loaded
+ALL DONE
+

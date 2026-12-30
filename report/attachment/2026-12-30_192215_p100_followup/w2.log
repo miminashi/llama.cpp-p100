@@ -1,0 +1,138 @@
+== profile
+/usr/bin/perf
+4
+prof-g0 g0 q16 102.24 t/s acc 0.8511 ms/cycle 26.24 [25.8-27.5] prompt_n max 421 sum 6680 prompt_ms 9509
+prof-g0 rc=0 min clock 1328 maxT 67 VRAM 15749/15749/15749/15749
+prof-g0 CPU clock below 3 GHz: 0 of 89 s
+== ubatch sweep
+u512-r0 pp32 code n 32400 1176.4 t/s
+u512-r0 pp32 prose n 32400 1217.7 t/s
+u512-r0 pp64 code n 65200 1161.3 t/s
+u512-r0 pp64 prose n 65200 1176.6 t/s
+u512-r0 rc=0 min clock 1328 maxT 76 VRAM 14867/14867/14867/14867
+u512-r0 CPU clock below 3 GHz: 3 of 190 s
+tg-u512-r0                 tg128@65536    ub512      58.01 +- 0.48
+   clock avg 1328 min 1328
+   maxT 73C mem 13267MiB
+u768-r0 pp32 code n 32400 1311.1 t/s
+u768-r0 pp32 prose n 32400 1364.8 t/s
+u768-r0 pp64 code n 65200 1311.3 t/s
+u768-r0 pp64 prose n 65200 1331.9 t/s
+u768-r0 rc=0 min clock 1316 maxT 78 VRAM 15165/15165/15165/15165
+u768-r0 CPU clock below 3 GHz: 3 of 172 s
+tg-u768-r0                 tg128@65536    ub768      58.08 +- 0.43
+   clock avg 1328 min 1316
+   maxT 73C mem 13527MiB
+u1024-r0 pp32 code n 32400 1393.0 t/s
+u1024-r0 pp32 prose n 32400 1445.3 t/s
+u1024-r0 pp64 code n 65200 1381.8 t/s
+u1024-r0 pp64 prose n 65200 1407.5 t/s
+u1024-r0 rc=0 min clock 1328 maxT 77 VRAM 15463/15463/15463/15463
+u1024-r0 CPU clock below 3 GHz: 1 of 164 s
+tg-u1024-r0                tg128@65536    ub1024     57.63 +- 0.95
+   clock avg 1328 min 1328
+   maxT 74C mem 13789MiB
+u1344-r0 pp32 code n 32400 1444.4 t/s
+u1344-r0 pp32 prose n 32400 1500.6 t/s
+u1344-r0 pp64 code n 65200 1443.5 t/s
+u1344-r0 pp64 prose n 65200 1460.1 t/s
+u1344-r0 rc=0 min clock 1316 maxT 77 VRAM 15825/15825/15825/15825
+u1344-r0 CPU clock below 3 GHz: 1 of 159 s
+tg-u1344-r0                tg128@65536    ub1344     57.60 +- 0.51
+   clock avg 1328 min 1316
+   maxT 74C mem 14117MiB
+  File "/home/llm/p100-opt/g2cli.py", line 24, in <module>
+    t,c=ask(text,64 if d=='120' else 1,False); res.append(dict(part='pp',d=d,k=k,t=t,c=c)); save()
+  File "/home/llm/p100-opt/g2cli.py", line 14, in ask
+    r=json.load(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/completion',json.dumps(q).encode(),{'Content-Type':'application/json'}),timeout=1800))
+  File "/usr/lib/python3.10/urllib/request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+  File "/usr/lib/python3.10/urllib/request.py", line 519, in open
+    response = self._open(req, data)
+  File "/usr/lib/python3.10/urllib/request.py", line 536, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+  File "/usr/lib/python3.10/urllib/request.py", line 496, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 1377, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+  File "/usr/lib/python3.10/urllib/request.py", line 1352, in do_open
+    r = h.getresponse()
+  File "/usr/lib/python3.10/http/client.py", line 1404, in getresponse
+    response.begin()
+  File "/usr/lib/python3.10/http/client.py", line 323, in begin
+    version, status, reason = self._read_status()
+  File "/usr/lib/python3.10/http/client.py", line 292, in _read_status
+u1792-r0 rc=1 min clock 1328 maxT 64 VRAM 16235/16181/16181/16181
+u1792-r0 CPU clock below 3 GHz: 0 of 24 s
+    raise RemoteDisconnected("Remote end closed connection without"
+http.client.RemoteDisconnected: Remote end closed connection without response
+tg-u1792-r0                tg128@65536    ub1792     57.66 +- 0.48
+   clock avg 1328 min 1316
+   maxT 73C mem 14581MiB
+  File "/home/llm/p100-opt/g2cli.py", line 24, in <module>
+    t,c=ask(text,64 if d=='120' else 1,False); res.append(dict(part='pp',d=d,k=k,t=t,c=c)); save()
+  File "/home/llm/p100-opt/g2cli.py", line 14, in ask
+    r=json.load(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/completion',json.dumps(q).encode(),{'Content-Type':'application/json'}),timeout=1800))
+  File "/usr/lib/python3.10/urllib/request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+  File "/usr/lib/python3.10/urllib/request.py", line 519, in open
+    response = self._open(req, data)
+  File "/usr/lib/python3.10/urllib/request.py", line 536, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+  File "/usr/lib/python3.10/urllib/request.py", line 496, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 1377, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+  File "/usr/lib/python3.10/urllib/request.py", line 1352, in do_open
+    r = h.getresponse()
+  File "/usr/lib/python3.10/http/client.py", line 1404, in getresponse
+    response.begin()
+  File "/usr/lib/python3.10/http/client.py", line 323, in begin
+    version, status, reason = self._read_status()
+  File "/usr/lib/python3.10/http/client.py", line 292, in _read_status
+u1792-r1 rc=1 min clock 1328 maxT 63 VRAM 16235/16181/16181/16181
+u1792-r1 CPU clock below 3 GHz: 0 of 24 s
+    raise RemoteDisconnected("Remote end closed connection without"
+http.client.RemoteDisconnected: Remote end closed connection without response
+tg-u1792-r1                tg128@65536    ub1792     57.67 +- 0.50
+   clock avg 1328 min 1316
+   maxT 73C mem 14581MiB
+u1344-r1 pp32 code n 32400 1448.2 t/s
+u1344-r1 pp32 prose n 32400 1504.9 t/s
+u1344-r1 pp64 code n 65200 1444.3 t/s
+u1344-r1 pp64 prose n 65200 1458.9 t/s
+u1344-r1 rc=0 min clock 1328 maxT 78 VRAM 15825/15825/15825/15825
+u1344-r1 CPU clock below 3 GHz: 0 of 159 s
+tg-u1344-r1                tg128@65536    ub1344     57.55 +- 0.51
+   clock avg 1328 min 1328
+   maxT 73C mem 14117MiB
+u1024-r1 pp32 code n 32400 1394.6 t/s
+u1024-r1 pp32 prose n 32400 1449.3 t/s
+u1024-r1 pp64 code n 65200 1380.6 t/s
+u1024-r1 pp64 prose n 65200 1406.9 t/s
+u1024-r1 rc=0 min clock 1316 maxT 77 VRAM 15463/15463/15463/15463
+u1024-r1 CPU clock below 3 GHz: 0 of 165 s
+tg-u1024-r1                tg128@65536    ub1024     57.73 +- 0.46
+   clock avg 1328 min 1316
+   maxT 74C mem 13789MiB
+u768-r1 pp32 code n 32400 1312.5 t/s
+u768-r1 pp32 prose n 32400 1367.7 t/s
+u768-r1 pp64 code n 65200 1311.3 t/s
+u768-r1 pp64 prose n 65200 1335.3 t/s
+u768-r1 rc=0 min clock 1189 maxT 77 VRAM 15165/15165/15165/15165
+u768-r1 CPU clock below 3 GHz: 3 of 172 s
+tg-u768-r1                 tg128@65536    ub768      58.03 +- 0.42
+   clock avg 1328 min 1328
+   maxT 73C mem 13527MiB
+u512-r1 pp32 code n 32400 1170.6 t/s
+u512-r1 pp32 prose n 32400 1216.4 t/s
+u512-r1 pp64 code n 65200 1161.5 t/s
+u512-r1 pp64 prose n 65200 1177.4 t/s
+u512-r1 rc=0 min clock 1316 maxT 77 VRAM 14867/14867/14867/14867
+u512-r1 CPU clock below 3 GHz: 5 of 190 s
+tg-u512-r1                 tg128@65536    ub512      57.71 +- 0.32
+   clock avg 1328 min 1328
+   maxT 73C mem 13267MiB
+ALL DONE
+
+[exited with code 0]

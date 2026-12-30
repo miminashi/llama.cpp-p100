@@ -1,0 +1,26 @@
+patching file ggml/src/ggml-cuda/mmvq-gp100.cu
+build q8nc rc=0
+[452/454] Linking CXX executable bin/llama-bench
+[453/454] Linking CXX shared library bin/libllama-server-impl.so
+[454/454] Linking CXX executable bin/llama-server
+mode 0 r0 157.32 +- 0.85 ms/batch 19.069
+mode 14 r0 152.5 +- 1.06 ms/batch 19.673
+mode 12 r0 150.97 +- 0.87 ms/batch 19.872
+mode 11 r0 145.78 +- 0.59 ms/batch 20.578
+mode 24 r0 152.45 +- 0.95 ms/batch 19.678
+mode 22 r0 148.24 +- 0.8 ms/batch 20.238
+mode 21 r0 144.98 +- 0.89 ms/batch 20.692
+mode 42 r0 153.99 +- 0.79 ms/batch 19.482
+mode 44 r0 156.35 +- 0.8 ms/batch 19.188
+mode 44 r1 156.42 +- 0.81 ms/batch 19.18
+mode 42 r1 153.59 +- 1.03 ms/batch 19.532
+mode 21 r1 145.11 +- 0.77 ms/batch 20.674
+mode 22 r1 148.37 +- 0.8 ms/batch 20.22
+mode 24 r1 152.64 +- 0.63 ms/batch 19.654
+mode 11 r1 145.39 +- 0.9 ms/batch 20.634
+mode 12 r1 151.1 +- 0.59 ms/batch 19.854
+mode 14 r1 152.63 +- 0.89 ms/batch 19.655
+mode 0 r1 157.15 +- 1.05 ms/batch 19.09
+ALL DONE
+
+[exited with code 0]

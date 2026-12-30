@@ -1,0 +1,7 @@
+ref32k rc=0 3.30.230.412 I Final estimate: PPL = 6.7839 +/- 0.06786 
+-rw-rw-r-- 1 llm llm 31G Dec 30 19:03 /dev/shm/p100-ref32k.kld
+c32k-layer-ub128 rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.001033 ± 0.000834 Mean KLD: 0.015207 ± 0.000161 99.0% KLD: 0.133906 Same top p: 94.198 ± 0.091 % 
+c32k-up rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000397 ± 0.000860 Mean KLD: 0.015811 ± 0.000204 99.0% KLD: 0.135906 Same top p: 94.043 ± 0.092 % 
+c32k-new rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000030 ± 0.000857 Mean KLD: 0.015616 ± 0.000166 99.0% KLD: 0.132159 Same top p: 94.067 ± 0.092 % 
+c32k-new-ub512 rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000788 ± 0.000833 Mean KLD: 0.015459 ± 0.000163 99.0% KLD: 0.133392 Same top p: 94.162 ± 0.092 % 
+ALL DONE

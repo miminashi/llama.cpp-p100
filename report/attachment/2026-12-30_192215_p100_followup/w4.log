@@ -1,0 +1,20 @@
+27u-r0-pp32 pp32 code n 32400 513.7 t/s
+27u-r0-pp32 pp32 prose n 32400 513.2 t/s
+27u-r0-pp32 rc=0 min clock 1189 maxT 80 VRAM 6671/6671/6671/6671
+27n-r0-pp32 pp32 code n 32400 566.5 t/s
+27n-r0-pp32 pp32 prose n 32400 592.2 t/s
+27n-r0-pp32 rc=0 min clock 1189 maxT 79 VRAM 15069/15069/15069/15069
+27u-r0-g0g32 g0 q4 34.94 t/s acc 0.0000 ms/cycle 28.62 [28.6-28.6] prompt_n max 419 sum 1666 prompt_ms 4006
+27u-r0-g0g32 g32 q4 33.17 t/s acc 0.0000 ms/cycle 30.15 [30.1-30.2] prompt_n max 32415 sum 65869 prompt_ms 130608
+27u-r0-g0g32 rc=0 min clock 1113 ** THROTTLED ** maxT 80 VRAM 6671/6671/6671/6671
+27n-r0-g0g32 g0 q4 47.05 t/s acc 0.0000 ms/cycle 21.25 [21.2-21.4] prompt_n max 419 sum 1666 prompt_ms 6117
+27n-r0-g0g32 g32 q4 43.97 t/s acc 0.0000 ms/cycle 22.74 [22.7-22.9] prompt_n max 32415 sum 65869 prompt_ms 113552
+27n-r0-g0g32 rc=0 min clock 1177 maxT 80 VRAM 15075/15075/15075/15075
+27n-r1-pp32 pp32 code n 32400 566.3 t/s
+27n-r1-pp32 pp32 prose n 32400 589.7 t/s
+27n-r1-pp32 rc=0 min clock 1189 maxT 79 VRAM 15069/15069/15069/15069
+27u-r1-pp32 pp32 code n 32400 513.4 t/s
+27u-r1-pp32 pp32 prose n 32400 510.3 t/s
+27u-r1-pp32 rc=0 min clock 1075 ** THROTTLED ** maxT 79 VRAM 6671/6671/6671/6671
+
+[exited with code 255]
