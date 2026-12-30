@@ -1,0 +1,50 @@
+up-c0-u512-r0-pp32 pp32 code n 32400 505.1 t/s
+up-c0-u512-r0-pp32 pp32 prose n 32400 499.9 t/s
+up-c0-u512-r0-pp32 rc=0 min clock 1189 maxT 80 VRAM 6671/6671/6671/6671
+up-c0-u2048-r0-pp32 pp32 code n 32400 598.3 t/s
+up-c0-u2048-r0-pp32 pp32 prose n 32400 582.7 t/s
+up-c0-u2048-r0-pp32 rc=0 min clock 1113 ** THROTTLED ** maxT 80 VRAM 7439/7439/7439/7439
+up-c0-u4096-r0-pp32 pp32 code n 32400 624.3 t/s
+up-c0-u4096-r0-pp32 pp32 prose n 32400 605.9 t/s
+up-c0-u4096-r0-pp32 rc=0 min clock 1050 ** THROTTLED ** maxT 80 VRAM 8463/8463/8461/8461
+new-c0-u2048-r0-pp32 pp32 code n 32400 598.2 t/s
+new-c0-u2048-r0-pp32 pp32 prose n 32400 590.4 t/s
+new-c0-u2048-r0-pp32 rc=0 min clock 1177 maxT 80 VRAM 7503/7503/7503/7503
+new-c8000-u2048-r0-pp32 pp32 code n 32400 618.5 t/s
+new-c8000-u2048-r0-pp32 pp32 prose n 32400 606.8 t/s
+new-c8000-u2048-r0-pp32 rc=0 min clock 1088 ** THROTTLED ** maxT 80 VRAM 15835/15835/15835/15835
+new-c0-u4096-r0-pp32 pp32 code n 32400 623.0 t/s
+new-c0-u4096-r0-pp32 pp32 prose n 32400 607.8 t/s
+new-c0-u4096-r0-pp32 rc=0 min clock 898 ** THROTTLED ** maxT 80 VRAM 8507/8509/8507/8507
+new-c4000-u4096-r0-pp32 pp32 code n 32400 633.9 t/s
+new-c4000-u4096-r0-pp32 pp32 prose n 32400 610.3 t/s
+new-c4000-u4096-r0-pp32 rc=0 min clock 658 ** THROTTLED ** maxT 80 VRAM 12671/12671/12669/12669
+new-c4000-u4096-r1-pp32 pp32 code n 32400 634.3 t/s
+new-c4000-u4096-r1-pp32 pp32 prose n 32400 619.1 t/s
+new-c4000-u4096-r1-pp32 rc=0 min clock 949 ** THROTTLED ** maxT 80 VRAM 12663/12663/12663/12661
+new-c0-u4096-r1-pp32 pp32 code n 32400 622.8 t/s
+new-c0-u4096-r1-pp32 pp32 prose n 32400 616.4 t/s
+new-c0-u4096-r1-pp32 rc=0 min clock 1101 ** THROTTLED ** maxT 80 VRAM 8509/8497/8497/8497
+new-c8000-u2048-r1-pp32 pp32 code n 32400 617.0 t/s
+new-c8000-u2048-r1-pp32 pp32 prose n 32400 609.3 t/s
+new-c8000-u2048-r1-pp32 rc=0 min clock 1126 ** THROTTLED ** maxT 80 VRAM 15835/15835/15835/15835
+new-c0-u2048-r1-pp32 pp32 code n 32400 595.2 t/s
+new-c0-u2048-r1-pp32 pp32 prose n 32400 580.3 t/s
+new-c0-u2048-r1-pp32 rc=0 min clock 1164 maxT 80 VRAM 7501/7501/7501/7501
+up-c0-u4096-r1-pp32 pp32 code n 32400 628.2 t/s
+up-c0-u4096-r1-pp32 pp32 prose n 32400 614.1 t/s
+up-c0-u4096-r1-pp32 rc=0 min clock 1101 ** THROTTLED ** maxT 80 VRAM 8463/8461/8461/8461
+up-c0-u2048-r1-pp32 pp32 code n 32400 593.8 t/s
+up-c0-u2048-r1-pp32 pp32 prose n 32400 572.7 t/s
+up-c0-u2048-r1-pp32 rc=0 min clock 1025 ** THROTTLED ** maxT 80 VRAM 7439/7439/7439/7439
+up-c0-u512-r1-pp32 pp32 code n 32400 501.4 t/s
+up-c0-u512-r1-pp32 pp32 prose n 32400 498.1 t/s
+up-c0-u512-r1-pp32 rc=0 min clock 1139 ** THROTTLED ** maxT 80 VRAM 6671/6671/6671/6671
+new-c0-u2048-r0-g0g32 g0 q4 47.18 t/s acc 0.0000 ms/cycle 21.19 [21.1-21.3] prompt_n max 419 sum 1666 prompt_ms 3985
+new-c0-u2048-r0-g0g32 g32 q4 43.99 t/s acc 0.0000 ms/cycle 22.73 [22.7-22.8] prompt_n max 32415 sum 68941 prompt_ms 122559
+new-c0-u2048-r0-g0g32 rc=0 min clock 1088 ** THROTTLED ** maxT 80 VRAM 7505/7505/7505/7505
+new-c0-u512-r0-g0g32 g0 q4 47.19 t/s acc 0.0000 ms/cycle 21.19 [21.1-21.3] prompt_n max 419 sum 1666 prompt_ms 3966
+new-c0-u512-r0-g0g32 g32 q4 44.00 t/s acc 0.0000 ms/cycle 22.73 [22.6-22.9] prompt_n max 32415 sum 65869 prompt_ms 133429
+new-c0-u512-r0-g0g32 rc=0 min clock 1113 ** THROTTLED ** maxT 80 VRAM 6737/6737/6737/6737
+ALL DONE
+

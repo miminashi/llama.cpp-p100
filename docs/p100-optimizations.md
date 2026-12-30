@@ -40,6 +40,8 @@ Qwen3.8-27B (UD-Q4_K_XL) without MTP, tensor split over 4 GPUs on both sides.
 | Prompt processing (pp512) | 611 t/s | **754 t/s** | 1.23x |
 | Generation (tg128) | 35.4 t/s | **47.2 t/s** | 1.33x |
 
+The prompt speedup only applies to short prompts or `-ub 512`. For a prompt of about 32k with `-ub 4096`, upstream and this fork both reach 618 t/s (mean of 2 runs). The generation speedup does not depend on `-ub`.
+
 ### Quality
 
 Difference of the output distribution from upstream with layer split (context 512, 20 chunks).
@@ -79,7 +81,8 @@ Notes:
 - With these settings the 35B model uses about 15.8 GB of VRAM per GPU
 - Qwen4-35B-A3B has a 10.7 GiB embedding table, and by default only the needed rows are read from disk. On a slow disk, generation dropped from 94 to 60 t/s. `--lazy-mode off` reads the whole table into memory at startup and prevents this drop. Generation was as fast as with the table already in memory (within 0.6% in 3 comparisons). A start with the file not in memory took about 47 s (measured once)
 - The 27B numbers are from llama-bench with `GGML_CUDA_F16_CACHE_MB=10000`, which uses about 15.4 GB per GPU. In llama-server with `-c 131072` it uses 16.3 GB, so almost nothing is left. With 8000 it uses 15.1 GB
-- 27B in llama-server (`-c 131072`, `GGML_CUDA_F16_CACHE_MB=8000`), upstream -> this fork, mean of 3 runs: a prompt of about 32k 511 -> 579 t/s (1.13x), generation 35.0 -> 47.1 t/s without context (1.35x) and 33.2 -> 44.0 t/s with a context of 32k (1.33x)
+- **For long prompts with the 27B model, use `-ub 4096 -b 8192` without `GGML_CUDA_F16_CACHE_MB`**. A prompt of about 32k runs at 618 t/s with 8.5 GB of VRAM per GPU. With `-ub 512` it is about 517 t/s without the cache and 579 t/s with 8000 MB (15.1 GB). Adding a cache of 4000 MB to `-ub 4096` gives only about 1%. The cache helps with short prompts of a few hundred tokens
+- Generation of the 27B model in llama-server (`-c 131072`), upstream -> this fork: 35.0 -> 47.1 t/s without context (1.35x) and 33.2 -> 44.0 t/s with a context of 32k (1.33x), mean of 3 runs. The speed is the same without the cache
 - With `GGML_CUDA_F16_CACHE_MB` the fp16 weights are made in the warmup at startup. The start takes about 3 s longer, but the prompt processing of the first request (850 tokens) went from 4.38 to 1.67 s (mean of 3 runs). With `--no-warmup` they are made at the first request
 - **Turn MTP off for 4 users at the same time** (`-np 4`, without `--spec-type` and `--spec-draft-n-max`). With the 35B model, 4 users together get 79.7 t/s without MTP and 48.6 t/s with it (about 1.6x). For one user MTP is faster, 51.5 against 47.8 t/s. All values include the processing of prompts of about 2k tokens and are the mean of 2 runs
 
