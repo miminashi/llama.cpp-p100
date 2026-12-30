@@ -1,10 +1,10 @@
 # opsum.py <dir>: counts test-backend-ops logs named <build>-<name>.log by case lines, and compares the builds base and new
 import re,sys,glob,os,collections
-O=sys.argv[1]; a=re.compile(r'\x1b\[[0-9;]*m'); D={}
+O=sys.argv[1]; a=re.compile(r'\x1b\[[0-9;]*m'); D={}; U={}
 for f in glob.glob(O+'/*.log'):
     b,n=os.path.basename(f)[:-4].split('-',1); s=a.sub('',open(f,errors='replace').read()); c={}
     for l in s.splitlines():
-        m=re.match(r'^  ([A-Z][A-Za-z0-9_]*\(.*\)): (.*)$',l)
+        m=re.match(r'^  ([^(]+\(.*\)): (.*)$',l)
         if m: r=m[2]; c.setdefault(m[1],[]).append('ok' if r.endswith('OK') else 'unsup' if 'not supported' in r else 'fail' if r.endswith('FAIL') else 'other')
     k=collections.Counter(x for v in c.values() for x in v); m=re.search(r'(\d+)/(\d+) tests passed',s); rc=int(open(f[:-4]+'.rc').read())
     st=('TIMEOUT' if rc==124 else 'ABORT' if rc>=128 or not m and 'no test case' not in s else 'FAIL' if k['fail'] or k['other'] or m and m[1]!=m[2] else 'none' if not m else 'zero run' if m[2]=='0' else 'pass' if rc==0 else 'rc%d'%rc)
@@ -22,6 +22,6 @@ for b in ('base','new'):
     for v in X.values():
         for q,r in v[2].items(): u[q]|=set(r)
     print('   unique cases',len(u),collections.Counter('/'.join(sorted(r)) for r in u.values()))
-    D[b]=u
-print('ok in base, not ok in new:',[q for q in D['base'] if 'ok' in D['base'][q] and 'ok' not in D['new'].get(q,())][:20])
-print('ok only in new:',collections.Counter(q.split('(')[0] for q in D['new'] if 'ok' in D['new'][q] and q not in D['base']))
+    U[b]=u
+print('ok in base, not ok in new:',[q for q in U['base'] if 'ok' in U['base'][q] and 'ok' not in U['new'].get(q,())][:20])
+print('ok only in new:',collections.Counter(q.split('(')[0] for q in U['new'] if 'ok' in U['new'][q] and q not in U['base']))
