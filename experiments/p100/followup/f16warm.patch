@@ -1,0 +1,15 @@
+diff --git a/common/common.cpp b/common/common.cpp
+index beab83f89..ebfde8fde 100644
+--- a/common/common.cpp
++++ b/common/common.cpp
+@@ -2059,6 +2059,10 @@ common_init_result_ptr common_init_from_params(common_params & params, bool mode
+             tmp.push_back(decoder_start_token_id);
+         }
+         if (llama_model_has_decoder(model)) {
++            // the CUDA backend makes the fp16 copies of the weights at the first batch with many tokens
++            if (getenv("GGML_CUDA_F16_CACHE_MB") != nullptr) {
++                tmp.resize(std::max(tmp.size(), (size_t) 128), tmp.back());
++            }
+             tmp.resize(std::min(tmp.size(), (size_t) params.n_batch));
+             common_batch batch = common_batch_get_one(lctx, tmp);
+             std::vector<float> zeros;
