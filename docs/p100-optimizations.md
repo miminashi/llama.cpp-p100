@@ -81,6 +81,7 @@ Notes:
 - The 27B numbers are from llama-bench with `GGML_CUDA_F16_CACHE_MB=10000`, which uses about 15.4 GB per GPU. In llama-server with `-c 131072` it uses 16.3 GB, so almost nothing is left. With 8000 it uses 15.1 GB
 - 27B in llama-server (`-c 131072`, `GGML_CUDA_F16_CACHE_MB=8000`), upstream -> this fork, mean of 3 runs: a prompt of about 32k 511 -> 579 t/s (1.13x), generation 35.0 -> 47.1 t/s without context (1.35x) and 33.2 -> 44.0 t/s with a context of 32k (1.33x)
 - With `GGML_CUDA_F16_CACHE_MB` the first request after the start takes about 2.7 s longer, because the fp16 weights are made then. Send one short request after the start to avoid this later
+- **Turn MTP off for 4 users at the same time** (`-np 4`, without `--spec-type` and `--spec-draft-n-max`). With the 35B model, 4 users together get 79.7 t/s without MTP and 48.6 t/s with it (about 1.6x). For one user MTP is faster, 51.5 against 47.8 t/s. All values include the processing of prompts of about 2k tokens and are the mean of 2 runs
 
 ## Why it was slow
 
