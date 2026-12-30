@@ -63,7 +63,7 @@ cmake --build build -j
 export GGML_CUDA_ALLREDUCE=flat GGML_CUDA_GRAPHS_PRE_VOLTA=1 NCCL_PROTO=Simple \
        LLAMA_SPLIT_EXPERTS=2 LLAMA_SPLIT_ATTN_REPLICAS=1
 llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 2688 \
-             --spec-type draft-mtp --spec-draft-n-max 2
+             --spec-type draft-mtp --spec-draft-n-max 2 --lazy-mode off
 ```
 
 | Environment variable | Effect |
@@ -77,10 +77,10 @@ llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 26
 Notes:
 
 - With these settings the 35B model uses about 15.8 GB of VRAM per GPU
-- Qwen4-35B-A3B has a 10.7 GiB embedding table, and by default only the needed rows are read from disk. On a slow disk, generation dropped from 94 to 60 t/s. Load the file into memory first with `cat <gguf> > /dev/null`. `--lazy-mode off` reads the whole table at startup and also prevented the drop (measured once)
+- Qwen4-35B-A3B has a 10.7 GiB embedding table, and by default only the needed rows are read from disk. On a slow disk, generation dropped from 94 to 60 t/s. `--lazy-mode off` reads the whole table into memory at startup and prevents this drop. Generation was as fast as with the table already in memory (within 0.6% in 3 comparisons). A start with the file not in memory took about 47 s (measured once)
 - The 27B numbers are from llama-bench with `GGML_CUDA_F16_CACHE_MB=10000`, which uses about 15.4 GB per GPU. In llama-server with `-c 131072` it uses 16.3 GB, so almost nothing is left. With 8000 it uses 15.1 GB
 - 27B in llama-server (`-c 131072`, `GGML_CUDA_F16_CACHE_MB=8000`), upstream -> this fork, mean of 3 runs: a prompt of about 32k 511 -> 579 t/s (1.13x), generation 35.0 -> 47.1 t/s without context (1.35x) and 33.2 -> 44.0 t/s with a context of 32k (1.33x)
-- With `GGML_CUDA_F16_CACHE_MB` the first request after the start takes about 2.7 s longer, because the fp16 weights are made then. Send one short request after the start to avoid this later
+- With `GGML_CUDA_F16_CACHE_MB` the fp16 weights are made in the warmup at startup. The start takes about 3 s longer, but the prompt processing of the first request (850 tokens) went from 4.38 to 1.67 s (mean of 3 runs). With `--no-warmup` they are made at the first request
 - **Turn MTP off for 4 users at the same time** (`-np 4`, without `--spec-type` and `--spec-draft-n-max`). With the 35B model, 4 users together get 79.7 t/s without MTP and 48.6 t/s with it (about 1.6x). For one user MTP is faster, 51.5 against 47.8 t/s. All values include the processing of prompts of about 2k tokens and are the mean of 2 runs
 
 ## Why it was slow

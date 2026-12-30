@@ -63,7 +63,7 @@ cmake --build build -j
 export GGML_CUDA_ALLREDUCE=flat GGML_CUDA_GRAPHS_PRE_VOLTA=1 NCCL_PROTO=Simple \
        LLAMA_SPLIT_EXPERTS=2 LLAMA_SPLIT_ATTN_REPLICAS=1
 llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 2688 \
-             --spec-type draft-mtp --spec-draft-n-max 2
+             --spec-type draft-mtp --spec-draft-n-max 2 --lazy-mode off
 ```
 
 | 環境変数 | 働き |
@@ -77,10 +77,10 @@ llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 26
 注意:
 
 - 上の設定で 35B を動かすと、VRAM は GPU あたり約 15.8 GB を使います
-- Qwen4-35B-A3B は 10.7 GiB の埋め込み表を持ち、既定では必要な行だけをディスクから読みます。遅いディスクでは生成が 94 から 60 t/s に落ちました。起動前に `cat <gguf> > /dev/null` でメモリに載せてください。`--lazy-mode off` を付けると起動時に全体を読み込むので、これでも防げました (1 回の計測)
+- Qwen4-35B-A3B は 10.7 GiB の埋め込み表を持ち、既定では必要な行だけをディスクから読みます。遅いディスクでは生成が 94 から 60 t/s に落ちました。`--lazy-mode off` は起動時に全体をメモリへ読み込むので、この低下を防げます。表が最初からメモリにある場合と生成速度は同じでした (3 回の比較で差は 0.6% 以内)。ファイルがメモリに無い状態からの起動は約 47 秒かかりました (1 回の計測)
 - 27B の値は `GGML_CUDA_F16_CACHE_MB=10000` での llama-bench の値で、GPU あたり約 15.4 GB を使います。llama-server の `-c 131072` では 16.3 GB になり、残りがほとんどありません。8000 にすると 15.1 GB です
 - 27B を llama-server (`-c 131072`、`GGML_CUDA_F16_CACHE_MB=8000`) で動かした値は次のとおりです (upstream -> 最適化後、3 回の平均)。約 32k のプロンプト処理は 511 -> 579 t/s (1.13 倍)、生成は文脈なしで 35.0 -> 47.1 t/s (1.35 倍)、32k の文脈で 33.2 -> 44.0 t/s (1.33 倍)
-- `GGML_CUDA_F16_CACHE_MB` を使うと、起動後の最初のリクエストだけ約 2.7 秒長くかかります。fp16 の重みを作るためです。起動直後に短い文を 1 回送っておけば、その後は影響しません
+- `GGML_CUDA_F16_CACHE_MB` を使うと、fp16 の重みを起動時の試運転で作ります。起動は約 3 秒長くなりますが、最初のリクエスト (850 token) のプロンプト処理は 4.38 秒から 1.67 秒になりました (3 回の平均)。`--no-warmup` を付けると、最初のリクエストで作ります
 - **4 人で同時に使うなら MTP を切ってください** (`-np 4` にして、`--spec-type` と `--spec-draft-n-max` を外す)。35B の 4 人の合計は、MTP ありの 48.6 t/s に対して、なしでは 79.7 t/s です (約 1.6 倍)。1 人なら MTP ありが速く、51.5 対 47.8 t/s です。どちらも約 2k token のプロンプト処理の時間を含む、2 回の平均です
 
 ## なぜ遅かったか
