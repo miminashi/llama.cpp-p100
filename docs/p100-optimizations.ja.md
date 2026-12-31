@@ -65,7 +65,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUAN
 cmake --build build -j
 
 export GGML_CUDA_ALLREDUCE=flat GGML_CUDA_GRAPHS_PRE_VOLTA=1 NCCL_PROTO=Simple \
-       LLAMA_SPLIT_EXPERTS=2 LLAMA_SPLIT_ATTN_REPLICAS=1
+       LLAMA_SPLIT_EXPERTS=2 LLAMA_SPLIT_ATTN_REPLICAS=1 LLAMA_CKPT_TAIL=128
 llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 2688 \
              --spec-type draft-mtp --spec-draft-n-max 2 --lazy-mode off
 ```
@@ -76,6 +76,7 @@ llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 26
 | `GGML_CUDA_GRAPHS_PRE_VOLTA=1` | CUDA graphs を Pascal で使う |
 | `LLAMA_SPLIT_EXPERTS=2` | expert を番号ごとに GPU へ割り当て、隣の GPU にも複製を置く (`1` は複製なし) |
 | `LLAMA_SPLIT_ATTN_REPLICAS=1` | K/V head の複製を置き、attention を全 GPU で分担する |
+| `LLAMA_CKPT_TAIL=128` | llama-server が途中状態を、プロンプトの末尾から 132 token 手前にも保存する。同じ文書に別の質問をしたときの待ちが短くなる。既定は無効 |
 | `GGML_CUDA_F16_CACHE_MB=<MB>` | 重みを fp16 に展開し、余った VRAM に置く。密なモデルのプロンプト処理用で、既定は無効 |
 
 注意:
@@ -83,6 +84,7 @@ llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 26
 - 上の設定で 35B を動かすと、VRAM は GPU あたり約 15.8 GB を使います
 - Qwen4-35B-A3B は 10.7 GiB の埋め込み表を持ち、既定では必要な行だけをディスクから読みます。遅いディスクでは生成が 94 から 60 t/s に落ちました。`--lazy-mode off` は起動時に全体をメモリへ読み込むので、この低下を防げます。表が最初からメモリにある場合と生成速度は同じでした (3 回の比較で差は 0.6% 以内)。ファイルがメモリに無い状態からの起動は約 47 秒かかりました (1 回の計測)
 - 27B の値は `GGML_CUDA_F16_CACHE_MB=10000` での llama-bench の値で、GPU あたり約 15.4 GB を使います。llama-server の `-c 131072` では 16.3 GB になり、残りがほとんどありません。8000 にすると 15.1 GB です
+- 35B で 32k の文書を読ませた後の待ち時間は、途中状態を全 GPU から同時に読む変更 (設定不要) と `LLAMA_CKPT_TAIL=128` で短くなりました。同じ文書への別の質問が 1.29 -> 0.47 秒、会話の続きが 0.46 -> 0.32 秒です (3 回の平均、短い質問の場合)。比較相手は upstream ではなく、この 2 つの変更を入れる前のこのフォークです。最初の読み込み (約 21.9 秒) は変わりません。27B では測っていません
 - **27B で長いプロンプトを使うなら、`-ub 4096 -b 8192` にして、`GGML_CUDA_F16_CACHE_MB` は使わないでください**。約 32k のプロンプト処理は 618 t/s で、VRAM は GPU あたり 8.5 GB です。`-ub 512` では、キャッシュなしで約 517 t/s、8000 MB のキャッシュありで 579 t/s (15.1 GB) です。`-ub 4096` に 4000 MB のキャッシュを足しても約 1% しか速くなりません。キャッシュが役に立つのは、数百 token の短いプロンプトです
 - **27B でも MTP を使ってください** (`--spec-type draft-mtp --spec-draft-n-max 2`、1 人で使う場合)。最適化後の生成は、MTP なし -> ありで、文脈なしが 47.2 -> 76.2 t/s、32k の文脈で 44.1 -> 65.0 t/s です (`-ub 4096`、greedy、3 回の平均)。代わりにプロンプト処理が約 5% 遅くなり、VRAM は GPU あたり 8.5 -> 10.7 GB に増えます
 - 27B の llama-server (`-c 131072`) での生成は、upstream -> 最適化後で、文脈なしが 35.0 -> 47.1 t/s (1.35 倍)、32k の文脈で 33.2 -> 44.0 t/s (1.33 倍) です (3 回の平均)。キャッシュなしの `-ub 4096` でも同じです (34.9 -> 47.1 t/s と 33.2 -> 44.1 t/s、2 回の平均)

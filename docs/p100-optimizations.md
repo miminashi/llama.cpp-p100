@@ -65,7 +65,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUAN
 cmake --build build -j
 
 export GGML_CUDA_ALLREDUCE=flat GGML_CUDA_GRAPHS_PRE_VOLTA=1 NCCL_PROTO=Simple \
-       LLAMA_SPLIT_EXPERTS=2 LLAMA_SPLIT_ATTN_REPLICAS=1
+       LLAMA_SPLIT_EXPERTS=2 LLAMA_SPLIT_ATTN_REPLICAS=1 LLAMA_CKPT_TAIL=128
 llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 2688 \
              --spec-type draft-mtp --spec-draft-n-max 2 --lazy-mode off
 ```
@@ -76,6 +76,7 @@ llama-server -m <model> -ngl 99 -fa on -np 1 -sm tensor -c 131072 -ub 1344 -b 26
 | `GGML_CUDA_GRAPHS_PRE_VOLTA=1` | Uses CUDA graphs on Pascal |
 | `LLAMA_SPLIT_EXPERTS=2` | Assigns whole experts to GPUs, with a copy on the next GPU (`1`: no copies) |
 | `LLAMA_SPLIT_ATTN_REPLICAS=1` | Keeps copies of the K/V heads so that all GPUs share the attention work |
+| `LLAMA_CKPT_TAIL=128` | llama-server also saves its state 132 tokens before the end of the prompt. Another question about the same document then waits less. Off by default |
 | `GGML_CUDA_F16_CACHE_MB=<MB>` | Keeps fp16 copies of the weights in free VRAM. For prompt processing of dense models, off by default |
 
 Notes:
@@ -83,6 +84,7 @@ Notes:
 - With these settings the 35B model uses about 15.8 GB of VRAM per GPU
 - Qwen4-35B-A3B has a 10.7 GiB embedding table, and by default only the needed rows are read from disk. On a slow disk, generation dropped from 94 to 60 t/s. `--lazy-mode off` reads the whole table into memory at startup and prevents this drop. Generation was as fast as with the table already in memory (within 0.6% in 3 comparisons). A start with the file not in memory took about 47 s (measured once)
 - The 27B numbers are from llama-bench with `GGML_CUDA_F16_CACHE_MB=10000`, which uses about 15.4 GB per GPU. In llama-server with `-c 131072` it uses 16.3 GB, so almost nothing is left. With 8000 it uses 15.1 GB
+- After the 35B model has read a document of 32k, the waits are shorter with the parallel state read (always on) and `LLAMA_CKPT_TAIL=128`: 1.29 -> 0.47 s for another question about the same document, 0.46 -> 0.32 s for the next turn of a chat (mean of 3 runs, short questions). This is compared with this fork before these two changes, not with upstream. The first read of the document (about 21.9 s) does not change. Not measured with the 27B model
 - **For long prompts with the 27B model, use `-ub 4096 -b 8192` without `GGML_CUDA_F16_CACHE_MB`**. A prompt of about 32k runs at 618 t/s with 8.5 GB of VRAM per GPU. With `-ub 512` it is about 517 t/s without the cache and 579 t/s with 8000 MB (15.1 GB). Adding a cache of 4000 MB to `-ub 4096` gives only about 1%. The cache helps with short prompts of a few hundred tokens
 - **Use MTP with the 27B model too** (`--spec-type draft-mtp --spec-draft-n-max 2`, for a single user). In this fork, generation without -> with MTP is 47.2 -> 76.2 t/s without context and 44.1 -> 65.0 t/s with a context of 32k (`-ub 4096`, greedy, mean of 3 runs). Prompt processing gets about 5% slower, and VRAM grows from 8.5 to 10.7 GB per GPU
 - Generation of the 27B model in llama-server (`-c 131072`), upstream -> this fork: 35.0 -> 47.1 t/s without context (1.35x) and 33.2 -> 44.0 t/s with a context of 32k (1.33x), mean of 3 runs. It is the same with `-ub 4096` and no cache (34.9 -> 47.1 t/s and 33.2 -> 44.1 t/s, mean of 2 runs)
