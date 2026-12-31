@@ -1,0 +1,54 @@
+u2-r0-t1 g0 q8 55.17 t/s acc 0.8624 ms/cycle 49.05 [48.6-50.5] prompt_n max 419 sum 3336 prompt_ms 9563
+u2-r0-t1 g32 q8 47.45 t/s acc 0.7603 ms/cycle 52.81 [52.6-53.3] prompt_n max 32415 sum 89433 prompt_ms 163746
+u2-r0-t1 rc=0 min clock 835 maxT 80 VRAM 10771/10771/10771/10771
+u2-r0-t1 CPU clock below 3 GHz: 2 of 303 s
+u2-r0-t1 clock mean 1323 below 1150 MHz 0.18%
+k2-r0-t1 g0 q8 77.08 t/s acc 0.8555 ms/cycle 34.90 [34.5-36.7] prompt_n max 419 sum 3336 prompt_ms 9292
+k2-r0-t1 g32 q8 65.21 t/s acc 0.7691 ms/cycle 38.71 [38.4-39.0] prompt_n max 32415 sum 89433 prompt_ms 158712
+k2-r0-t1 rc=0 min clock 1126 maxT 80 VRAM 10665/10665/10665/10665
+k2-r0-t1 CPU clock below 3 GHz: 1 of 264 s
+k2-r0-t1 clock mean 1324 below 1150 MHz 0.10%
+k0-r0-t1 g0 q8 47.21 t/s acc 0.0000 ms/cycle 21.18 [21.1-21.4] prompt_n max 419 sum 3336 prompt_ms 7787
+k0-r0-t1 g32 q8 44.14 t/s acc 0.0000 ms/cycle 22.66 [22.6-22.7] prompt_n max 32415 sum 89433 prompt_ms 151169
+k0-r0-t1 rc=0 min clock 1050 maxT 80 VRAM 8515/8515/8515/8515
+k0-r0-t1 CPU clock below 3 GHz: 0 of 302 s
+k0-r0-t1 clock mean 1322 below 1150 MHz 0.61%
+OK r0 try 1
+k0-r1-t1 g0 q8 47.20 t/s acc 0.0000 ms/cycle 21.19 [21.1-21.4] prompt_n max 421 sum 3340 prompt_ms 7793
+k0-r1-t1 g32 q8 44.15 t/s acc 0.0000 ms/cycle 22.65 [22.6-22.7] prompt_n max 32416 sum 89427 prompt_ms 151016
+k0-r1-t1 rc=0 min clock 1075 maxT 80 VRAM 8515/8515/8515/8515
+k0-r1-t1 CPU clock below 3 GHz: 0 of 301 s
+k0-r1-t1 clock mean 1323 below 1150 MHz 0.26%
+u2-r1-t1 g0 q8 55.20 t/s acc 0.8596 ms/cycle 48.94 [48.3-49.4] prompt_n max 421 sum 3340 prompt_ms 9497
+u2-r1-t1 g32 q8 48.69 t/s acc 0.7992 ms/cycle 53.02 [52.8-53.5] prompt_n max 32416 sum 89427 prompt_ms 163880
+u2-r1-t1 rc=0 min clock 1101 maxT 80 VRAM 10771/10771/10771/10771
+u2-r1-t1 CPU clock below 3 GHz: 0 of 301 s
+u2-r1-t1 clock mean 1323 below 1150 MHz 0.09%
+k2-r1-t1 g0 q8 76.72 t/s acc 0.8440 ms/cycle 34.79 [34.4-36.1] prompt_n max 421 sum 3340 prompt_ms 9228
+k2-r1-t1 g32 q8 66.88 t/s acc 0.8065 ms/cycle 38.80 [38.6-38.9] prompt_n max 32416 sum 89427 prompt_ms 158509
+k2-r1-t1 rc=0 min clock 1164 maxT 80 VRAM 10677/10675/10673/10673
+k2-r1-t1 CPU clock below 3 GHz: 0 of 263 s
+k2-r1-t1 clock mean 1325 below 1150 MHz 0.00%
+OK r1 try 1
+k2-r2-t1 g0 q8 74.87 t/s acc 0.8019 ms/cycle 34.59 [34.3-36.3] prompt_n max 420 sum 3342 prompt_ms 9277
+k2-r2-t1 g32 q8 63.02 t/s acc 0.7260 ms/cycle 38.69 [38.5-38.8] prompt_n max 32417 sum 89433 prompt_ms 159052
+k2-r2-t1 rc=0 min clock 873 maxT 80 VRAM 10663/10665/10665/10665
+k2-r2-t1 CPU clock below 3 GHz: 1 of 267 s
+k2-r2-t1 clock mean 1324 below 1150 MHz 0.41%
+k0-r2-t1 g0 q8 47.22 t/s acc 0.0000 ms/cycle 21.18 [21.1-21.4] prompt_n max 420 sum 3342 prompt_ms 7788
+k0-r2-t1 g32 q8 44.16 t/s acc 0.0000 ms/cycle 22.65 [22.6-22.7] prompt_n max 32417 sum 89433 prompt_ms 150469
+k0-r2-t1 rc=0 min clock 1101 maxT 80 VRAM 8515/8515/8515/8515
+k0-r2-t1 CPU clock below 3 GHz: 0 of 301 s
+k0-r2-t1 clock mean 1323 below 1150 MHz 0.17%
+u2-r2-t1 g0 q8 52.88 t/s acc 0.8007 ms/cycle 48.90 [48.5-49.6] prompt_n max 420 sum 3342 prompt_ms 9535
+u2-r2-t1 g32 q8 45.91 t/s acc 0.7156 ms/cycle 52.68 [52.4-52.9] prompt_n max 32417 sum 89433 prompt_ms 163867
+u2-r2-t1 rc=0 min clock 1113 maxT 80 VRAM 10771/10771/10771/10771
+u2-r2-t1 CPU clock below 3 GHz: 0 of 307 s
+u2-r2-t1 clock mean 1323 below 1150 MHz 0.18%
+OK r2 try 1
+k1-r0-t1 g0 q8 70.35 t/s acc 0.9137 ms/cycle 27.11 [26.8-28.0] prompt_n max 419 sum 3336 prompt_ms 9038
+k1-r0-t1 g32 q8 63.07 t/s acc 0.8733 ms/cycle 29.61 [29.4-29.9] prompt_n max 32415 sum 89433 prompt_ms 159533
+k1-r0-t1 rc=0 min clock 1164 maxT 80 VRAM 10665/10665/10665/10665
+k1-r0-t1 CPU clock below 3 GHz: 0 of 270 s
+k1-r0-t1 clock mean 1322 below 1150 MHz 0.00%
+ALL DONE
