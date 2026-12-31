@@ -1,0 +1,35 @@
+l7 g0 q8 23.05 t/s acc 0.8697 ms/cycle 117.92 [115.7-122.8] prompt_n max 419 sum 3336 prompt_ms 22639
+l7 g32 q8 19.02 t/s acc 0.7680 ms/cycle 132.63 [129.6-135.1] prompt_n max 32415 sum 72921 prompt_ms 292881
+l7 rc=0 min clock 1189 maxT 80 VRAM 7901/7971/8209/11897
+l7 CPU clock below 3 GHz: 1 of 615 s
+l5 g0 q8 23.50 t/s acc 0.8697 ms/cycle 115.70 [115.5-116.0] prompt_n max 419 sum 3336 prompt_ms 22549
+l5 g32 q8 19.43 t/s acc 0.7680 ms/cycle 129.79 [129.3-130.6] prompt_n max 32415 sum 72921 prompt_ms 314923
+l5 rc=0 min clock 1126 ** THROTTLED ** maxT 80 VRAM /9503/10513/13723
+l5 CPU clock below 3 GHz: 0 of 631 s
+Traceback (most recent call last):
+  File "/home/llm/p100-opt/g2cli.py", line 28, in <module>
+    t,c=ask(f'{text}\n\n### Question\n{Q[i]}\n\n### Answer\n',384); res.append(dict(part='g',d=d,k=k,i=i,t=t,c=c)); save()
+  File "/home/llm/p100-opt/g2cli.py", line 14, in ask
+    r=json.load(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/completion',json.dumps(q).encode(),{'Content-Type':'application/json'}),timeout=1800))
+  File "/usr/lib/python3.10/urllib/request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+  File "/usr/lib/python3.10/urllib/request.py", line 519, in open
+    response = self._open(req, data)
+  File "/usr/lib/python3.10/urllib/request.py", line 536, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+  File "/usr/lib/python3.10/urllib/request.py", line 496, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 1377, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+  File "/usr/lib/python3.10/urllib/request.py", line 1352, in do_open
+    r = h.getresponse()
+  File "/usr/lib/python3.10/http/client.py", line 1404, in getresponse
+    response.begin()
+  File "/usr/lib/python3.10/http/client.py", line 323, in begin
+    version, status, reason = self._read_status()
+  File "/usr/lib/python3.10/http/client.py", line 292, in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+http.client.RemoteDisconnected: Remote end closed connection without response
+l3 rc=1 min clock 1189 maxT 60 VRAM //13593/16125
+l3 CPU clock below 3 GHz: 0 of 11 s
+ALL DONE
