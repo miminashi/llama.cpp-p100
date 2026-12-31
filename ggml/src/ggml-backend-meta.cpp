@@ -16,6 +16,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
@@ -1954,8 +1955,22 @@ static void ggml_backend_meta_buffer_set_tensor(ggml_backend_buffer_t buffer, gg
     }
 }
 
-static void ggml_backend_meta_buffer_get_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * tensor, void * data, size_t offset, size_t size) {
-    const size_t n_bufs = ggml_backend_meta_buffer_n_bufs(buffer);
+// a strided read from a simple tensor, see ggml_backend_tensor_get_2d
+struct ggml_backend_meta_read {
+    const ggml_tensor * tensor;
+    void * data;
+    size_t offset;
+    size_t size;
+    size_t n_copies;
+    size_t stride_tensor;
+    size_t stride_data;
+};
+
+// split a read of a meta tensor into reads of its simple tensors, add(j, read) gets the reads of simple buffer j
+// replicas hold the same data, only one of them is read, a mirrored tensor is read from simple buffer j_mirror
+template <typename F>
+static void ggml_backend_meta_buffer_split_read(const ggml_tensor * tensor, void * data, size_t offset, size_t size, size_t j_mirror, F && add) {
+    const size_t n_bufs = ggml_backend_meta_buffer_n_bufs(tensor->view_src ? tensor->view_src->buffer : tensor->buffer);
     const meta_split_state split_state = ggml_backend_meta_get_split_state(tensor, /*assume_sync =*/ false);
     const int64_t n_rep = ggml_backend_meta_n_replicas(split_state, tensor, n_bufs);
     GGML_ASSERT(ggml_is_contiguous(tensor) || split_state.axis == GGML_BACKEND_SPLIT_AXIS_MIRRORED);
@@ -1984,9 +1999,11 @@ static void ggml_backend_meta_buffer_get_tensor(ggml_backend_buffer_t buffer, co
                         const ggml_tensor * simple_tensor = ggml_backend_meta_buffer_simple_tensor(tensor, j);
                         GGML_ASSERT(split_state.ne[s*n_bufs + j] % blck_size == 0);
                         const size_t nbytes = split_state.ne[s*n_bufs + j]/blck_size * tensor->nb[0];
-                        ggml_backend_tensor_get_2d(simple_tensor, (char *) data + offset_data,
-                            simple_offsets[j] + row_start * simple_tensor->nb[1], nbytes,
-                            row_count, simple_tensor->nb[1], tensor->nb[1]);
+                        if ((j + 1) % n_rep == 0) {
+                            add(j, { simple_tensor, (char *) data + offset_data,
+                                simple_offsets[j] + row_start * simple_tensor->nb[1], nbytes,
+                                (size_t) row_count, simple_tensor->nb[1], tensor->nb[1] });
+                        }
                         offset_data       += (j + 1) % n_rep == 0 ? nbytes : 0;
                         simple_offsets[j] += nbytes;
                     }
@@ -2009,9 +2026,11 @@ static void ggml_backend_meta_buffer_get_tensor(ggml_backend_buffer_t buffer, co
                 for (size_t j = 0; j < n_bufs; j++) {
                     const ggml_tensor * simple_tensor = ggml_backend_meta_buffer_simple_tensor(tensor, j);
                     const size_t nbytes = split_state.ne[s*n_bufs + j] * tensor->nb[1];
-                    ggml_backend_tensor_get_2d(simple_tensor, (char *) data + offset_data,
-                        simple_offsets[j] + row_start * simple_tensor->nb[2], nbytes,
-                        row_count, simple_tensor->nb[2], tensor->nb[2]);
+                    if ((j + 1) % n_rep == 0) {
+                        add(j, { simple_tensor, (char *) data + offset_data,
+                            simple_offsets[j] + row_start * simple_tensor->nb[2], nbytes,
+                            (size_t) row_count, simple_tensor->nb[2], tensor->nb[2] });
+                    }
                     offset_data       += (j + 1) % n_rep == 0 ? nbytes : 0;
                     simple_offsets[j] += nbytes;
                 }
@@ -2039,21 +2058,22 @@ static void ggml_backend_meta_buffer_get_tensor(ggml_backend_buffer_t buffer, co
                     continue;
                 }
                 const size_t simple_offset = i_start * chunk_size_j;
-                ggml_backend_tensor_get_2d(simple_tensor, (char *) data + offset_j, simple_offset, chunk_size_j, i_stop - i_start, chunk_size_j, chunk_size_full);
+                if ((j + 1) % n_rep == 0) {
+                    add(j, { simple_tensor, (char *) data + offset_j, simple_offset, chunk_size_j, (size_t) (i_stop - i_start), chunk_size_j, chunk_size_full });
+                }
                 offset_j += (j + 1) % n_rep == 0 ? chunk_size_j : 0;
             }
             GGML_ASSERT(offset_j == chunk_size_full);
         } break;
         case GGML_BACKEND_SPLIT_AXIS_MIRRORED: {
             // TODO other simple backend may be better
-            const ggml_tensor * simple_tensor = ggml_backend_meta_buffer_simple_tensor(tensor, 0);
-            ggml_backend_tensor_get(simple_tensor, data, offset, size);
+            add(j_mirror, { ggml_backend_meta_buffer_simple_tensor(tensor, j_mirror), data, offset, size, 1, 0, 0 });
         } break;
         case GGML_BACKEND_SPLIT_AXIS_NONE: {
             for (size_t j = 0; j < n_bufs; j++) {
                 if (split_state.ne[j] != 0) {
                     const ggml_tensor * simple_tensor = ggml_backend_meta_buffer_simple_tensor(tensor, j);
-                    ggml_backend_tensor_get(simple_tensor, data, offset, size);
+                    add(j, { simple_tensor, data, offset, size, 1, 0, 0 });
                     break;
                 }
             }
@@ -2061,6 +2081,55 @@ static void ggml_backend_meta_buffer_get_tensor(ggml_backend_buffer_t buffer, co
         default: {
             GGML_ABORT("fatal error");
         }
+    }
+}
+
+static void ggml_backend_meta_do_read(const ggml_backend_meta_read & r) {
+    ggml_backend_tensor_get_2d(r.tensor, r.data, r.offset, r.size, r.n_copies, r.stride_tensor, r.stride_data);
+}
+
+static void ggml_backend_meta_buffer_get_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * tensor, void * data, size_t offset, size_t size) {
+    GGML_UNUSED(buffer);
+    ggml_backend_meta_buffer_split_read(tensor, data, offset, size, 0, [](size_t, const ggml_backend_meta_read & r) { ggml_backend_meta_do_read(r); });
+}
+
+// one thread per simple buffer, so that all devices send their data at the same time
+static void ggml_backend_meta_buffer_get_tensor_n(ggml_backend_buffer_t buffer, const ggml_tensor * const * tensors, void * const * data,
+        const size_t * offsets, const size_t * sizes, size_t n_tensors) {
+    const size_t n_bufs = ggml_backend_meta_buffer_n_bufs(buffer);
+    std::vector<std::vector<ggml_backend_meta_read>> reads(n_bufs);
+    std::vector<size_t> n_bytes(n_bufs, 0);
+
+    for (size_t i = 0; i < n_tensors; i++) {
+        if (sizes[i] == 0) {
+            continue;
+        }
+        const size_t j_mirror = std::min_element(n_bytes.begin(), n_bytes.end()) - n_bytes.begin();
+        ggml_backend_meta_buffer_split_read(tensors[i], data[i], offsets[i], sizes[i], j_mirror, [&](size_t j, const ggml_backend_meta_read & r) {
+            reads[j].push_back(r);
+            n_bytes[j] += r.size * r.n_copies;
+        });
+    }
+
+    const auto run = [&](size_t j) {
+        for (const auto & r : reads[j]) {
+            ggml_backend_meta_do_read(r);
+        }
+    };
+
+    // a thread is not worth it for small reads
+    constexpr size_t min_bytes = 1024*1024;
+    std::vector<std::thread> threads;
+    for (size_t j = 1; j < n_bufs; j++) {
+        if (n_bytes[j] >= min_bytes) {
+            threads.emplace_back(run, j);
+        } else {
+            run(j);
+        }
+    }
+    run(0);
+    for (auto & t : threads) {
+        t.join();
     }
 }
 
@@ -2092,7 +2161,7 @@ static const ggml_backend_buffer_i ggml_backend_meta_buffer_iface = {
     /* .clear           = */ ggml_backend_meta_buffer_clear,
     /* .reset           = */ ggml_backend_meta_buffer_reset,
     /* .set_tensor_n    = */ NULL,
-    /* .get_tensor_n    = */ NULL,
+    /* .get_tensor_n    = */ ggml_backend_meta_buffer_get_tensor_n,
     /* .cpy_tensor_n    = */ NULL,
 };
 
