@@ -35,7 +35,7 @@ Upstream also gets faster at prompt processing with a larger `-ub`. With `-ub 40
 
 ### llama-server: chat, compared with upstream
 
-The same 35B model through the chat API (thinking on, temperature 0.7, MTP with 2 draft tokens, at most 2560 tokens per answer). Upstream uses tensor split over 2 GPUs with `-ub 512`, which had the fastest generation of the 11 settings tried. 3 alternating rounds (2026-12-31).
+The same 35B model through the chat API (thinking on, temperature 0.7, MTP with 2 draft tokens, at most 2560 tokens per answer). Upstream uses tensor split over 2 GPUs with `-ub 512`, which had the fastest generation of the 14 settings tried. 3 alternating rounds (2026-12-31).
 
 | | Upstream (2 GPUs) | This fork (4 GPUs) | Speedup |
 |---|---:|---:|---:|
@@ -56,6 +56,8 @@ Qwen3.8-27B (UD-Q4_K_XL) without MTP, tensor split over 4 GPUs on both sides.
 | Generation (tg128) | 35.4 t/s | **47.2 t/s** | 1.33x |
 
 The prompt speedup only applies to short prompts or `-ub 512`. For a prompt of about 32k with `-ub 4096`, upstream and this fork both reach 618 t/s (mean of 2 runs). The generation speedup does not depend on `-ub`.
+
+With MTP on both sides (2 draft tokens, `-ub 4096`), generation in llama-server is 54.4 -> 76.2 t/s without context (1.40x) and 47.4 -> 65.0 t/s with a context of 32k (1.37x), mean of 3 runs. For upstream, tensor split over 2 to 4 GPUs and layer split over 3 and 4 GPUs were tried, and the fastest one, tensor split over 4 GPUs, is used here.
 
 ### Quality
 

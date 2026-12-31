@@ -1,0 +1,60 @@
+d3 g0 q8 46.21 t/s acc 0.8668 ms/cycle 58.67 [58.3-59.7] prompt_n max 419 sum 3336 prompt_ms 11670
+d3 g32 q8 38.91 t/s acc 0.7860 ms/cycle 65.69 [65.5-66.0] prompt_n max 32415 sum 89433 prompt_ms 229825
+d3 rc=0 min clock 1189 maxT 79 VRAM /12925/12775/12921
+d3 CPU clock below 3 GHz: 0 of 395 s
+d3 clock mean 1327 below 1150 MHz 0.00%
+d2 g0 q8 38.50 t/s acc 0.8804 ms/cycle 71.19 [70.9-71.8] prompt_n max 419 sum 3336 prompt_ms 15736
+d2 g32 q8 32.33 t/s acc 0.7730 ms/cycle 78.33 [78.1-78.7] prompt_n max 32415 sum 67929 prompt_ms 335669
+d2 rc=0 min clock 1328 maxT 77 VRAM //13535/13535
+d2 CPU clock below 3 GHz: 1 of 530 s
+d2 clock mean 1328 below 1150 MHz 0.00%
+d2c g0 q8 38.44 t/s acc 0.8804 ms/cycle 71.29 [71.0-71.9] prompt_n max 419 sum 3336 prompt_ms 15536
+d2c g32 q8 32.26 t/s acc 0.7730 ms/cycle 78.51 [78.4-78.7] prompt_n max 32415 sum 67929 prompt_ms 328496
+d2c rc=0 min clock 1189 maxT 77 VRAM //10655/10655
+d2c CPU clock below 3 GHz: 4 of 523 s
+d2c clock mean 1328 below 1150 MHz 0.00%
+t2k1 short n4 wait ms median 670 prompt_n median 31 gen 58.96 t/s tokens 3072 acc 0.719 cut 4 no text 3
+t2k1 doc-first n1 wait ms median 48750 prompt_n median 32418 gen 54.12 t/s tokens 696 acc 0.764 cut 0 no text 0
+t2k1 doc-next n1 wait ms median 1819 prompt_n median 665 gen 52.70 t/s tokens 768 acc 0.710 cut 1 no text 1
+t2k1 rc=0 min clock 1189 maxT 77 VRAM //15259/15259
+t2k1 CPU clock below 3 GHz: 1 of 142 s
+t2k1 clock mean 1326 below 1150 MHz 0.00%
+t2k3 short n4 wait ms median 665 prompt_n median 24 gen 57.75 t/s tokens 3072 acc 0.499 cut 4 no text 4
+t2k3 doc-first n1 wait ms median 48693 prompt_n median 32418 gen 54.70 t/s tokens 720 acc 0.539 cut 0 no text 0
+t2k3 doc-next n1 wait ms median 1729 prompt_n median 576 gen 55.37 t/s tokens 768 acc 0.550 cut 1 no text 1
+t2k3 rc=0 min clock 1316 maxT 77 VRAM //15261/15261
+t2k3 CPU clock below 3 GHz: 1 of 142 s
+t2k3 clock mean 1328 below 1150 MHz 0.00%
+  File "/home/llm/p100-opt/chatcli.py", line 24, in <module>
+    turn('doc-first' if i==0 else 'doc-next',ms,1000+100*r+10*j+i,NMAX)
+  File "/home/llm/p100-opt/chatcli.py", line 14, in turn
+    x=json.load(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/v1/chat/completions',json.dumps(q).encode(),{'Content-Type':'application/json'}),timeout=1800))
+  File "/usr/lib/python3.10/urllib/request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+  File "/usr/lib/python3.10/urllib/request.py", line 519, in open
+    response = self._open(req, data)
+  File "/usr/lib/python3.10/urllib/request.py", line 536, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+  File "/usr/lib/python3.10/urllib/request.py", line 496, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 1377, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+  File "/usr/lib/python3.10/urllib/request.py", line 1352, in do_open
+    r = h.getresponse()
+  File "/usr/lib/python3.10/http/client.py", line 1404, in getresponse
+    response.begin()
+  File "/usr/lib/python3.10/http/client.py", line 323, in begin
+    version, status, reason = self._read_status()
+  File "/usr/lib/python3.10/http/client.py", line 292, in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+http.client.RemoteDisconnected: Remote end closed connection without response
+t2ub1344 rc=1 min clock 1189 maxT 74 VRAM //16249/16243
+t2ub1344 CPU clock below 3 GHz: 0 of 68 s
+t2ub1344 clock mean 1325 below 1150 MHz 0.00%
+l2k2 short n4 wait ms median 477 prompt_n median 31 gen 59.55 t/s tokens 3072 acc 0.620 cut 4 no text 3
+l2k2 doc-first n1 wait ms median 59079 prompt_n median 32418 gen 50.91 t/s tokens 736 acc 0.625 cut 0 no text 0
+l2k2 doc-next n1 wait ms median 2239 prompt_n median 655 gen 48.01 t/s tokens 768 acc 0.556 cut 1 no text 1
+l2k2 rc=0 min clock 1189 maxT 75 VRAM //13371/15707
+l2k2 CPU clock below 3 GHz: 1 of 154 s
+l2k2 clock mean 1325 below 1150 MHz 0.00%
+ALL DONE

@@ -35,7 +35,7 @@ upstream も `-ub` を上げるとプロンプト処理が速くなります。`
 
 ### llama-server: 会話での upstream との比較
 
-同じ 35B を chat API で使ったときの値です (thinking あり、temperature 0.7、MTP の先読み 2、応答は最大 2560 token)。upstream は、試した 11 通りのうち生成が最も速かった 2 GPU の tensor 分割 (`-ub 512`) です。交互に 3 巡測りました (2026-12-31)。
+同じ 35B を chat API で使ったときの値です (thinking あり、temperature 0.7、MTP の先読み 2、応答は最大 2560 token)。upstream は、試した 14 通りのうち生成が最も速かった 2 GPU の tensor 分割 (`-ub 512`) です。交互に 3 巡測りました (2026-12-31)。
 
 | | upstream (2 GPU) | 最適化後 (4 GPU) | 倍率 |
 |---|---:|---:|---:|
@@ -56,6 +56,8 @@ Qwen3.8-27B (UD-Q4_K_XL)、MTP なし、両方とも 4 GPU の tensor 分割で�
 | 生成 (tg128) | 35.4 t/s | **47.2 t/s** | 1.33 倍 |
 
 プロンプト処理の差は、短いプロンプトか `-ub 512` のときだけです。約 32k のプロンプトで `-ub 4096` にすると、upstream も最適化後も 618 t/s で差がありません (2 回の平均)。生成の差は `-ub` によりません。
+
+両方で MTP (先読み 2、`-ub 4096`) を使ったときの llama-server の生成は、文脈なしが 54.4 -> 76.2 t/s (1.40 倍)、32k の文脈で 47.4 -> 65.0 t/s (1.37 倍) です (3 回の平均)。upstream は 2〜4 GPU の tensor 分割と 3〜4 GPU の layer 分割を試し、最も速かった 4 GPU の tensor 分割と比べました。
 
 ### 品質
 
