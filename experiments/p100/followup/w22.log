@@ -1,0 +1,56 @@
+rec-r0-t1 g0 q16 100.16 t/s acc 0.8133 ms/cycle 26.07 [25.6-26.9] prompt_n max 421 sum 6676 prompt_ms 9582
+rec-r0-t1 g32 q16 81.49 t/s acc 0.6756 ms/cycle 28.68 [28.2-29.4] prompt_n max 32415 sum 83697 prompt_ms 61609
+rec-r0-t1 g64 q16 77.79 t/s acc 0.6922 ms/cycle 30.48 [30.1-31.2] prompt_n max 34143 sum 87153 prompt_ms 68887
+rec-r0-t1 rc=0 min clock 1189 maxT 72 VRAM 15839/15839/15839/15839
+rec-r0-t1 CPU clock below 3 GHz: 5 of 386 s
+nocopy-r0-t1 g0 q16 98.73 t/s acc 0.8050 ms/cycle 26.25 [25.7-28.5] prompt_n max 421 sum 6676 prompt_ms 9520
+nocopy-r0-t1 g32 q16 80.95 t/s acc 0.6678 ms/cycle 28.69 [28.0-29.2] prompt_n max 32415 sum 122225 prompt_ms 83160
+nocopy-r0-t1 g64 q16 78.51 t/s acc 0.7081 ms/cycle 30.60 [30.1-31.1] prompt_n max 36895 sum 131185 prompt_ms 95175
+nocopy-r0-t1 rc=0 min clock 1265 maxT 80 VRAM 13849/13849/13849/13849
+nocopy-r0-t1 CPU clock below 3 GHz: 1 of 420 s
+OK r0 try 1
+nocopy-r1-t1 g0 q16 103.59 t/s acc 0.8715 ms/cycle 26.28 [25.7-28.9] prompt_n max 421 sum 6680 prompt_ms 9469
+nocopy-r1-t1 g32 q16 90.34 t/s acc 0.8005 ms/cycle 28.61 [27.9-29.4] prompt_n max 32416 sum 122203 prompt_ms 83398
+nocopy-r1-t1 g64 q16 82.06 t/s acc 0.7698 ms/cycle 30.74 [30.3-31.3] prompt_n max 36896 sum 131163 prompt_ms 96020
+nocopy-r1-t1 rc=0 min clock 1025 ** THROTTLED ** maxT 80 VRAM 13849/13849/13849/13849
+nocopy-r1-t1 CPU clock below 3 GHz: 2 of 406 s
+rec-r1-t1 g0 q16 102.44 t/s acc 0.8511 ms/cycle 26.19 [25.6-27.6] prompt_n max 421 sum 6680 prompt_ms 9455
+rec-r1-t1 g32 q16 89.85 t/s acc 0.7997 ms/cycle 28.73 [28.1-30.0] prompt_n max 32416 sum 83675 prompt_ms 61715
+rec-r1-t1 g64 q16 81.49 t/s acc 0.7591 ms/cycle 30.71 [30.3-31.4] prompt_n max 34144 sum 87131 prompt_ms 69116
+rec-r1-t1 rc=0 min clock 1202 maxT 80 VRAM 15839/15839/15839/15839
+rec-r1-t1 CPU clock below 3 GHz: 0 of 371 s
+NOT CLEAN r1 try 1
+nocopy-r1-t2 g0 q16 103.37 t/s acc 0.8715 ms/cycle 26.33 [25.7-29.0] prompt_n max 421 sum 6680 prompt_ms 9482
+nocopy-r1-t2 g32 q16 90.30 t/s acc 0.8005 ms/cycle 28.62 [27.9-29.3] prompt_n max 32416 sum 122203 prompt_ms 83465
+nocopy-r1-t2 g64 q16 82.03 t/s acc 0.7698 ms/cycle 30.75 [30.3-31.3] prompt_n max 36896 sum 131163 prompt_ms 96226
+nocopy-r1-t2 rc=0 min clock 1012 ** THROTTLED ** maxT 80 VRAM 13849/13849/13849/13849
+nocopy-r1-t2 CPU clock below 3 GHz: 1 of 407 s
+rec-r1-t2 g0 q16 102.65 t/s acc 0.8511 ms/cycle 26.14 [25.6-27.5] prompt_n max 421 sum 6680 prompt_ms 9382
+rec-r1-t2 g32 q16 90.03 t/s acc 0.7997 ms/cycle 28.67 [28.0-30.0] prompt_n max 32416 sum 83675 prompt_ms 61636
+rec-r1-t2 g64 q16 81.65 t/s acc 0.7591 ms/cycle 30.65 [30.2-31.2] prompt_n max 34144 sum 87131 prompt_ms 69666
+rec-r1-t2 rc=0 min clock 1139 ** THROTTLED ** maxT 80 VRAM 15839/15839/15839/15839
+rec-r1-t2 CPU clock below 3 GHz: 2 of 371 s
+NOT CLEAN r1 try 2
+rec-r2-t1 g0 q16 98.62 t/s acc 0.7924 ms/cycle 26.03 [25.5-27.1] prompt_n max 421 sum 6680 prompt_ms 9459
+rec-r2-t1 g32 q16 81.61 t/s acc 0.6748 ms/cycle 28.64 [28.0-29.6] prompt_n max 32417 sum 83681 prompt_ms 62134
+rec-r2-t1 g64 q16 76.40 t/s acc 0.6775 ms/cycle 30.66 [30.0-31.5] prompt_n max 34145 sum 87137 prompt_ms 69995
+rec-r2-t1 rc=0 min clock 1164 maxT 80 VRAM 15839/15839/15839/15839
+rec-r2-t1 CPU clock below 3 GHz: 0 of 386 s
+nocopy-r2-t1 g0 q16 100.32 t/s acc 0.8152 ms/cycle 26.06 [25.4-27.7] prompt_n max 421 sum 6680 prompt_ms 9455
+nocopy-r2-t1 g32 q16 86.00 t/s acc 0.7334 ms/cycle 28.53 [27.9-29.2] prompt_n max 32417 sum 122209 prompt_ms 83363
+nocopy-r2-t1 g64 q16 78.78 t/s acc 0.7083 ms/cycle 30.51 [30.0-31.0] prompt_n max 36897 sum 131169 prompt_ms 96092
+nocopy-r2-t1 rc=0 min clock 1139 ** THROTTLED ** maxT 80 VRAM 13849/13849/13849/13849
+nocopy-r2-t1 CPU clock below 3 GHz: 2 of 415 s
+NOT CLEAN r2 try 1
+rec-r2-t2 g0 q16 98.60 t/s acc 0.7924 ms/cycle 26.04 [25.6-27.3] prompt_n max 421 sum 6680 prompt_ms 9453
+rec-r2-t2 g32 q16 81.50 t/s acc 0.6748 ms/cycle 28.67 [28.0-29.6] prompt_n max 32417 sum 83681 prompt_ms 62108
+rec-r2-t2 g64 q16 76.61 t/s acc 0.6775 ms/cycle 30.57 [30.2-31.2] prompt_n max 34145 sum 87137 prompt_ms 70794
+rec-r2-t2 rc=0 min clock 860 ** THROTTLED ** maxT 80 VRAM 15839/15839/15839/15839
+rec-r2-t2 CPU clock below 3 GHz: 0 of 387 s
+nocopy-r2-t2 g0 q16 100.30 t/s acc 0.8152 ms/cycle 26.07 [25.4-27.7] prompt_n max 421 sum 6680 prompt_ms 9526
+nocopy-r2-t2 g32 q16 86.03 t/s acc 0.7334 ms/cycle 28.52 [27.8-29.5] prompt_n max 32417 sum 122209 prompt_ms 83641
+nocopy-r2-t2 g64 q16 78.69 t/s acc 0.7083 ms/cycle 30.55 [29.9-31.2] prompt_n max 36897 sum 131169 prompt_ms 96611
+nocopy-r2-t2 rc=0 min clock 1113 ** THROTTLED ** maxT 80 VRAM 13849/13849/13849/13849
+nocopy-r2-t2 CPU clock below 3 GHz: 3 of 415 s
+NOT CLEAN r2 try 2
+ALL DONE
