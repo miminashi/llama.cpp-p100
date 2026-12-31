@@ -59,6 +59,15 @@ The prompt speedup only applies to short prompts or `-ub 512`. For a prompt of a
 
 With MTP on both sides (2 draft tokens, `-ub 4096`), generation in llama-server is 54.4 -> 76.2 t/s without context (1.40x) and 47.4 -> 65.0 t/s with a context of 32k (1.37x), mean of 3 runs. For upstream, tensor split over 2 to 4 GPUs and layer split over 3 and 4 GPUs were tried, and the fastest one, tensor split over 4 GPUs, is used here.
 
+The same comparison through the chat API (thinking on, temperature 0.7, at most 2560 tokens per answer). The settings are the same, and only this fork also uses `LLAMA_CKPT_TAIL=128` and `--cache-ram 65536`. Mean of 3 alternating rounds (2027-01-01).
+
+| | Upstream | This fork | Speedup |
+|---|---:|---:|---:|
+| Generation, no context | 46.2 t/s | **66.4 t/s** | 1.44x |
+| Generation, first question about a 32k document | 44.6 t/s | **61.1 t/s** | 1.37x |
+| Generation, next questions | 41.5 t/s | **56.9 t/s** | 1.37x |
+| Wait while the 32k document is read | 56.4 s | 54.8 s | 1.03x |
+
 ### Quality
 
 Difference of the output distribution from upstream with layer split (context 512, 20 chunks).

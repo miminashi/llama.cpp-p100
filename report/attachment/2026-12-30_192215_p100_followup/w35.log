@@ -1,0 +1,59 @@
+u1 short n4 wait ms median 1376 prompt_n median 40 gen 44.34 t/s tokens 3072 acc 0.696 cut 4 no text 3
+u1 doc-first n1 wait ms median 54741 prompt_n median 32419 gen 41.37 t/s tokens 720 acc 0.698 cut 0 no text 0
+u1 doc-next n1 wait ms median 2075 prompt_n median 336 gen 40.03 t/s tokens 768 acc 0.647 cut 1 no text 1
+u1 rc=0 min clock 1189 maxT 78 VRAM 10771/10771/10771/10771
+u1 CPU clock below 3 GHz: 0 of 176 s
+u1 clock mean 1328 below 1150 MHz 0.00%
+u2 short n4 wait ms median 1457 prompt_n median 46 gen 45.55 t/s tokens 3072 acc 0.605 cut 4 no text 2
+u2 doc-first n1 wait ms median 54843 prompt_n median 32419 gen 42.12 t/s tokens 768 acc 0.604 cut 1 no text 0
+u2 doc-next n1 wait ms median 2093 prompt_n median 284 gen 39.26 t/s tokens 768 acc 0.525 cut 1 no text 1
+u2 rc=0 min clock 1189 maxT 79 VRAM 10771/10771/10771/10771
+u2 CPU clock below 3 GHz: 1 of 177 s
+u2 clock mean 1327 below 1150 MHz 0.00%
+u3 short n4 wait ms median 1799 prompt_n median 178 gen 43.21 t/s tokens 3072 acc 0.514 cut 4 no text 1
+u3 doc-first n1 wait ms median 55027 prompt_n median 32419 gen 38.95 t/s tokens 768 acc 0.485 cut 1 no text 0
+u3 doc-next n1 wait ms median 1658 prompt_n median 30 gen 39.22 t/s tokens 768 acc 0.494 cut 1 no text 1
+u3 rc=0 min clock 1189 maxT 79 VRAM 10773/10773/10773/10773
+u3 CPU clock below 3 GHz: 0 of 182 s
+u3 clock mean 1328 below 1150 MHz 0.00%
+fastest upstream draft: 2
+new-r0-t1 short n6 wait ms median 1013 prompt_n median 48 gen 68.26 t/s tokens 12027 acc 0.669 cut 3 no text 1
+new-r0-t1 doc-first n2 wait ms median 55092 prompt_n median 32419 gen 62.42 t/s tokens 2254 acc 0.703 cut 0 no text 0
+new-r0-t1 doc-next n4 wait ms median 1720 prompt_n median 230 gen 56.31 t/s tokens 7560 acc 0.584 cut 2 no text 2
+new-r0-t1 rc=0 min clock 1088 maxT 80 VRAM 10663/10663/10663/10663
+new-r0-t1 CPU clock below 3 GHz: 0 of 476 s
+new-r0-t1 clock mean 1325 below 1150 MHz 0.22%
+up-r0-t1 short n6 wait ms median 1757 prompt_n median 208 gen 48.44 t/s tokens 13399 acc 0.673 cut 3 no text 1
+up-r0-t1 doc-first n2 wait ms median 56683 prompt_n median 32419 gen 44.36 t/s tokens 1668 acc 0.672 cut 0 no text 0
+up-r0-t1 doc-next n4 wait ms median 2028 prompt_n median 236 gen 40.82 t/s tokens 8594 acc 0.580 cut 2 no text 2
+up-r0-t1 rc=0 min clock 1101 maxT 80 VRAM 10771/10771/10771/10771
+up-r0-t1 CPU clock below 3 GHz: 1 of 666 s
+up-r0-t1 clock mean 1323 below 1150 MHz 0.08%
+OK r0 try 1
+up-r1-t1 short n6 wait ms median 1472 prompt_n median 47 gen 41.83 t/s tokens 5499 acc 0.507 cut 1 no text 1
+up-r1-t1 doc-first n2 wait ms median 55967 prompt_n median 32419 gen 45.20 t/s tokens 2572 acc 0.687 cut 0 no text 0
+up-r1-t1 doc-next n4 wait ms median 2064 prompt_n median 248 gen 41.97 t/s tokens 7885 acc 0.605 cut 2 no text 1
+up-r1-t1 rc=0 min clock 1177 maxT 80 VRAM 10771/10771/10771/10771
+up-r1-t1 CPU clock below 3 GHz: 2 of 513 s
+up-r1-t1 clock mean 1324 below 1150 MHz 0.00%
+new-r1-t1 short n6 wait ms median 1365 prompt_n median 110 gen 62.20 t/s tokens 8112 acc 0.566 cut 1 no text 0
+new-r1-t1 doc-first n2 wait ms median 54732 prompt_n median 32419 gen 61.58 t/s tokens 2560 acc 0.686 cut 0 no text 0
+new-r1-t1 doc-next n4 wait ms median 1794 prompt_n median 271 gen 57.71 t/s tokens 7363 acc 0.612 cut 2 no text 2
+new-r1-t1 rc=0 min clock 1088 maxT 80 VRAM 10669/10663/10663/10663
+new-r1-t1 CPU clock below 3 GHz: 3 of 430 s
+new-r1-t1 clock mean 1325 below 1150 MHz 0.12%
+OK r1 try 1
+new-r2-t1 short n6 wait ms median 994 prompt_n median 47 gen 68.82 t/s tokens 10592 acc 0.680 cut 2 no text 1
+new-r2-t1 doc-first n2 wait ms median 54642 prompt_n median 32419 gen 59.35 t/s tokens 2434 acc 0.645 cut 0 no text 0
+new-r2-t1 doc-next n4 wait ms median 1820 prompt_n median 287 gen 56.54 t/s tokens 7095 acc 0.590 cut 2 no text 2
+new-r2-t1 rc=0 min clock 1164 maxT 80 VRAM 10669/10663/10663/10663
+new-r2-t1 CPU clock below 3 GHz: 1 of 452 s
+new-r2-t1 clock mean 1325 below 1150 MHz 0.00%
+up-r2-t1 short n6 wait ms median 1445 prompt_n median 47 gen 48.40 t/s tokens 10300 acc 0.668 cut 2 no text 2
+up-r2-t1 doc-first n2 wait ms median 56658 prompt_n median 32419 gen 44.12 t/s tokens 1555 acc 0.660 cut 0 no text 0
+up-r2-t1 doc-next n4 wait ms median 1991 prompt_n median 227 gen 41.62 t/s tokens 7172 acc 0.597 cut 2 no text 2
+up-r2-t1 rc=0 min clock 1113 maxT 80 VRAM 10771/10771/10771/10771
+up-r2-t1 CPU clock below 3 GHz: 2 of 560 s
+up-r2-t1 clock mean 1324 below 1150 MHz 0.09%
+OK r2 try 1
+ALL DONE
