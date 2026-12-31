@@ -4887,10 +4887,15 @@ private:
                         // process the last few tokens of the prompt separately in order to allow for a checkpoint to be created.
                         // create checkpoints that many tokens before the end of the prompt:
                         //  - 4 + n_ubatch
+                        //  - 4 + LLAMA_CKPT_TAIL, if set and smaller than n_ubatch
                         //  - 4
                         // ref: https://github.com/ggml-org/llama.cpp/pull/20288
                         if (do_checkpoint) {
-                            static const int checkpoint_offsets[] = {4 + n_ubatch, 4};
+                            // a checkpoint nearer to the end makes a new question about the same text cheaper
+                            static const char * tail_env = getenv("LLAMA_CKPT_TAIL");
+                            static const int    tail     = tail_env ? atoi(tail_env) : 0;
+
+                            const int checkpoint_offsets[] = {4 + n_ubatch, tail > 0 && tail < n_ubatch ? 4 + tail : 4, 4};
 
                             bool should_break = false;
                             for (int offset : checkpoint_offsets) {
