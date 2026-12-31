@@ -2519,8 +2519,14 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
             }
             if (pos_pad >= 0) {
                 const bool ok = llama_memory_seq_rm(llama_get_memory(ctx_dft), 0, pos_pad, -1);
-                GGML_ASSERT(ok && "the draft context cannot remove the padding");
                 pos_pad = -1;
+                if (!ok) {
+                    // stop this draft and start again with an empty draft context and no padding
+                    SPC_ERR("%s", "the draft context cannot remove the padding, padding is now off\n");
+                    n_pad = 0;
+                    llama_memory_seq_rm(llama_get_memory(ctx_dft), 0, -1, -1);
+                    ret = -1;
+                }
             }
             if (i == 0) {
                 for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
