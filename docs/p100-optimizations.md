@@ -33,6 +33,19 @@ The prompt numbers include a change of settings (`-ub 512` to `-ub 1344`). With 
 
 Upstream also gets faster at prompt processing with a larger `-ub`. With `-ub 4096` upstream reached 891 t/s at 32k and 712 t/s at 64k. This fork with the settings above, measured in the same rounds, reached 1483 t/s and 1455 t/s, about 1.7x and 2.0x (mean of 2 runs; the GPU clock dropped in one of the upstream runs, so the ratios are approximate).
 
+### llama-server: chat, compared with upstream
+
+The same 35B model through the chat API (thinking on, temperature 0.7, MTP with 2 draft tokens, at most 2560 tokens per answer). Upstream uses tensor split over 2 GPUs with `-ub 512`, which had the fastest generation of the 11 settings tried. 3 alternating rounds (2026-12-31).
+
+| | Upstream (2 GPUs) | This fork (4 GPUs) | Speedup |
+|---|---:|---:|---:|
+| Generation, no context | 59.4 t/s | **85.8 t/s** | 1.45x |
+| Generation, first question about a 32k document | 56.9 t/s | **83.2 t/s** | 1.46x |
+| Generation, next questions | 54.8 t/s | **79.4 t/s** | 1.45x |
+| Wait while the 32k document is read | 48.2 s | **22.0 s** | 2.19x |
+
+Each setting was tried once. Upstream reads the document faster with 4 GPUs and a larger `-ub`, but then generates more slowly.
+
 ### Dense model: compared with upstream
 
 Qwen3.8-27B (UD-Q4_K_XL) without MTP, tensor split over 4 GPUs on both sides.

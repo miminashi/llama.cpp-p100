@@ -1,0 +1,29 @@
+new short n4 wait ms median 704 prompt_n median 24 gen 86.53 t/s tokens 3072 acc 0.601
+new doc-first n1 wait ms median 22156 prompt_n median 32418 gen 76.09 t/s tokens 512 acc 0.581
+new doc-next n1 wait ms median 694 prompt_n median 27 gen 74.21 t/s tokens 512 acc 0.546
+new rc=0 min clock 1328 maxT 71 VRAM 15839/15839/15839/15839
+u512 short n4 wait ms median 761 prompt_n median 24 gen 43.07 t/s tokens 3072 acc 0.551
+u512 doc-first n1 wait ms median 47837 prompt_n median 32418 gen 45.67 t/s tokens 512 acc 0.646
+u512 doc-next n1 wait ms median 1289 prompt_n median 324 gen 43.57 t/s tokens 512 acc 0.587
+u512 rc=0 min clock 1189 maxT 76 VRAM 8743/9143/8743/9143
+u1344 short n4 wait ms median 761 prompt_n median 24 gen 43.29 t/s tokens 3072 acc 0.551
+u1344 doc-first n1 wait ms median 41227 prompt_n median 32418 gen 45.75 t/s tokens 512 acc 0.659
+u1344 doc-next n1 wait ms median 1513 prompt_n median 497 gen 45.17 t/s tokens 512 acc 0.671
+u1344 rc=0 min clock 1189 maxT 78 VRAM 9879/10279/9879/10279
+u1344s short n4 wait ms median 851 prompt_n median 31 gen 44.12 t/s tokens 3072 acc 0.582
+u1344s doc-first n1 wait ms median 41281 prompt_n median 32418 gen 44.64 t/s tokens 512 acc 0.637
+u1344s doc-next n1 wait ms median 1499 prompt_n median 486 gen 46.11 t/s tokens 512 acc 0.652
+u1344s rc=0 min clock 1189 maxT 78 VRAM 9879/10279/9879/10279
+u1344l short n4 wait ms median 754 prompt_n median 24 gen 43.71 t/s tokens 3072 acc 0.551
+u1344l doc-first n1 wait ms median 43081 prompt_n median 32418 gen 45.33 t/s tokens 512 acc 0.630
+u1344l doc-next n1 wait ms median 1506 prompt_n median 475 gen 44.65 t/s tokens 512 acc 0.625
+u1344l rc=0 min clock 1189 maxT 78 VRAM 9879/10279/9879/10279
+ulayer short n4 wait ms median 565 prompt_n median 31 gen 55.12 t/s tokens 3072 acc 0.620
+ulayer doc-first n1 wait ms median 51985 prompt_n median 32418 gen 47.72 t/s tokens 512 acc 0.607
+ulayer doc-next n1 wait ms median 1602 prompt_n median 415 gen 52.12 t/s tokens 512 acc 0.659
+ulayer rc=0 min clock 1189 maxT 73 VRAM 7783/7793/9027/9721
+unomtp short n4 wait ms median 578 prompt_n median 31 gen 30.28 t/s tokens 3072 acc 0.000
+unomtp doc-first n1 wait ms median 36421 prompt_n median 32418 gen 29.84 t/s tokens 512 acc 0.000
+unomtp doc-next n1 wait ms median 788 prompt_n median 151 gen 29.87 t/s tokens 512 acc 0.000
+unomtp rc=0 min clock 1316 maxT 77 VRAM 8783/8783/8783/8783
+ALL DONE
