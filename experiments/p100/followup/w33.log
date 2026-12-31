@@ -1,0 +1,137 @@
+tail-r0-t1 first32 n2 prompt_n median 32414 max 32415 wait ms median 53514 mean 53514
+tail-r0-t1 other32 n8 prompt_n median 132 max 135 wait ms median 883 mean 892
+tail-r0-t1 chat32 n6 prompt_n median 22 max 22 wait ms median 547 mean 547
+tail-r0-t1 long32 n2 prompt_n median 1138 max 1138 wait ms median 3551 mean 3551
+tail-r0-t1 first64 n2 prompt_n median 49072 max 65215 wait ms median 101672 mean 101672
+tail-r0-t1 other64 n8 prompt_n median 132 max 135 wait ms median 985 mean 987
+tail-r0-t1 chat64 n6 prompt_n median 22 max 22 wait ms median 587 mean 586
+tail-r0-t1 long64 n2 prompt_n median 1138 max 1138 wait ms median 4263 mean 4263
+tail-r0-t1 rc=0 min clock 847 maxT 80 VRAM 10661/10661/10661/10661
+tail-r0-t1 CPU clock below 3 GHz: 0 of 403 s
+tail-r0-t1 clock mean 1322 below 1150 MHz 0.21%
+new-r0-t1 first32 n2 prompt_n median 32414 max 32415 wait ms median 53082 mean 53082
+new-r0-t1 other32 n8 prompt_n median 4100 max 4103 wait ms median 8171 mean 8193
+new-r0-t1 chat32 n6 prompt_n median 22 max 22 wait ms median 563 mean 561
+new-r0-t1 long32 n2 prompt_n median 5106 max 5106 wait ms median 10796 mean 10796
+new-r0-t1 first64 n2 prompt_n median 50553 max 65215 wait ms median 106131 mean 106131
+new-r0-t1 other64 n8 prompt_n median 4100 max 4103 wait ms median 11032 mean 11054
+new-r0-t1 chat64 n6 prompt_n median 22 max 22 wait ms median 575 mean 575
+new-r0-t1 long64 n2 prompt_n median 5106 max 5106 wait ms median 14372 mean 14372
+new-r0-t1 rc=0 min clock 1037 maxT 80 VRAM 10675/10675/10673/10673
+new-r0-t1 CPU clock below 3 GHz: 2 of 582 s
+new-r0-t1 clock mean 1317 below 1150 MHz 0.37%
+old-r0-t1 first32 n2 prompt_n median 32414 max 32415 wait ms median 53882 mean 53882
+old-r0-t1 other32 n8 prompt_n median 4100 max 4103 wait ms median 8552 mean 8543
+old-r0-t1 chat32 n6 prompt_n median 22 max 22 wait ms median 886 mean 886
+old-r0-t1 long32 n2 prompt_n median 5106 max 5106 wait ms median 11126 mean 11126
+old-r0-t1 first64 n2 prompt_n median 50553 max 65215 wait ms median 105805 mean 105805
+old-r0-t1 other64 n8 prompt_n median 4100 max 4103 wait ms median 11402 mean 11376
+old-r0-t1 chat64 n6 prompt_n median 22 max 22 wait ms median 912 mean 912
+old-r0-t1 long64 n2 prompt_n median 5106 max 5106 wait ms median 14646 mean 14646
+old-r0-t1 rc=0 min clock 1075 maxT 80 VRAM 10661/10661/10661/10661
+old-r0-t1 CPU clock below 3 GHz: 2 of 598 s
+old-r0-t1 clock mean 1317 below 1150 MHz 0.28%
+OK r0 try 1
+old-r1-t1 first32 n2 prompt_n median 32416 max 32417 wait ms median 53670 mean 53670
+old-r1-t1 other32 n8 prompt_n median 4100 max 4104 wait ms median 8490 mean 8504
+old-r1-t1 chat32 n6 prompt_n median 17 max 18 wait ms median 826 mean 826
+old-r1-t1 long32 n2 prompt_n median 5104 max 5104 wait ms median 11141 mean 11141
+old-r1-t1 first64 n2 prompt_n median 50555 max 65217 wait ms median 106084 mean 106084
+old-r1-t1 other64 n8 prompt_n median 4100 max 4104 wait ms median 11254 mean 11293
+old-r1-t1 chat64 n6 prompt_n median 17 max 18 wait ms median 852 mean 853
+old-r1-t1 long64 n2 prompt_n median 5104 max 5104 wait ms median 14588 mean 14588
+old-r1-t1 rc=0 min clock 1025 maxT 80 VRAM 10665/10665/10665/10665
+old-r1-t1 CPU clock below 3 GHz: 0 of 595 s
+old-r1-t1 clock mean 1317 below 1150 MHz 0.14%
+tail-r1-t1 first32 n2 prompt_n median 32416 max 32417 wait ms median 53589 mean 53589
+tail-r1-t1 other32 n8 prompt_n median 132 max 136 wait ms median 833 mean 867
+tail-r1-t1 chat32 n6 prompt_n median 17 max 18 wait ms median 496 mean 495
+tail-r1-t1 long32 n2 prompt_n median 1136 max 1136 wait ms median 3534 mean 3534
+tail-r1-t1 first64 n2 prompt_n median 49073 max 65217 wait ms median 103703 mean 103703
+tail-r1-t1 other64 n8 prompt_n median 132 max 136 wait ms median 917 mean 959
+tail-r1-t1 chat64 n6 prompt_n median 17 max 18 wait ms median 511 mean 512
+tail-r1-t1 long64 n2 prompt_n median 1136 max 1136 wait ms median 4270 mean 4270
+tail-r1-t1 rc=0 min clock 987 maxT 80 VRAM 10665/10665/10665/10665
+tail-r1-t1 CPU clock below 3 GHz: 1 of 405 s
+tail-r1-t1 clock mean 1317 below 1150 MHz 0.41%
+new-r1-t1 first32 n2 prompt_n median 32416 max 32417 wait ms median 53509 mean 53509
+new-r1-t1 other32 n8 prompt_n median 4100 max 4104 wait ms median 8140 mean 8135
+new-r1-t1 chat32 n6 prompt_n median 17 max 18 wait ms median 502 mean 502
+new-r1-t1 long32 n2 prompt_n median 5104 max 5104 wait ms median 10867 mean 10867
+new-r1-t1 first64 n2 prompt_n median 50555 max 65217 wait ms median 105176 mean 105176
+new-r1-t1 other64 n8 prompt_n median 4100 max 4104 wait ms median 10927 mean 10973
+new-r1-t1 chat64 n6 prompt_n median 17 max 18 wait ms median 507 mean 507
+new-r1-t1 long64 n2 prompt_n median 5104 max 5104 wait ms median 14293 mean 14293
+new-r1-t1 rc=0 min clock 1101 maxT 80 VRAM 10675/10675/10673/10673
+new-r1-t1 CPU clock below 3 GHz: 0 of 579 s
+new-r1-t1 clock mean 1317 below 1150 MHz 0.23%
+OK r1 try 1
+new-r2-t1 first32 n2 prompt_n median 32420 max 32420 wait ms median 53114 mean 53114
+new-r2-t1 other32 n8 prompt_n median 4096 max 4101 wait ms median 8236 mean 8281
+new-r2-t1 chat32 n6 prompt_n median 18 max 20 wait ms median 496 mean 498
+new-r2-t1 long32 n2 prompt_n median 5104 max 5104 wait ms median 10690 mean 10690
+new-r2-t1 first64 n2 prompt_n median 50558 max 65220 wait ms median 106434 mean 106434
+new-r2-t1 other64 n8 prompt_n median 4096 max 4101 wait ms median 11080 mean 11084
+new-r2-t1 chat64 n6 prompt_n median 18 max 20 wait ms median 513 mean 515
+new-r2-t1 long64 n2 prompt_n median 5104 max 5104 wait ms median 14261 mean 14261
+new-r2-t1 rc=0 min clock 835 maxT 80 VRAM 10661/10661/10661/10661
+new-r2-t1 CPU clock below 3 GHz: 1 of 583 s
+new-r2-t1 clock mean 1314 below 1150 MHz 0.56% ** SLOW CLOCK **
+old-r2-t1 first32 n2 prompt_n median 32420 max 32420 wait ms median 53520 mean 53520
+old-r2-t1 other32 n8 prompt_n median 4096 max 4101 wait ms median 8513 mean 8519
+old-r2-t1 chat32 n6 prompt_n median 18 max 20 wait ms median 831 mean 832
+old-r2-t1 long32 n2 prompt_n median 5104 max 5104 wait ms median 11150 mean 11150
+old-r2-t1 first64 n2 prompt_n median 50558 max 65220 wait ms median 106121 mean 106121
+old-r2-t1 other64 n8 prompt_n median 4096 max 4101 wait ms median 11375 mean 11406
+old-r2-t1 chat64 n6 prompt_n median 18 max 20 wait ms median 857 mean 855
+old-r2-t1 long64 n2 prompt_n median 5104 max 5104 wait ms median 14656 mean 14656
+old-r2-t1 rc=0 min clock 974 maxT 80 VRAM 10661/10661/10661/10661
+old-r2-t1 CPU clock below 3 GHz: 1 of 598 s
+old-r2-t1 clock mean 1316 below 1150 MHz 0.42%
+tail-r2-t1 first32 n2 prompt_n median 32420 max 32420 wait ms median 53555 mean 53555
+tail-r2-t1 other32 n8 prompt_n median 128 max 133 wait ms median 819 mean 852
+tail-r2-t1 chat32 n6 prompt_n median 18 max 20 wait ms median 494 mean 496
+tail-r2-t1 long32 n2 prompt_n median 1136 max 1136 wait ms median 3537 mean 3537
+tail-r2-t1 first64 n2 prompt_n median 49076 max 65220 wait ms median 102462 mean 102462
+tail-r2-t1 other64 n8 prompt_n median 128 max 133 wait ms median 918 mean 946
+tail-r2-t1 chat64 n6 prompt_n median 18 max 20 wait ms median 512 mean 515
+tail-r2-t1 long64 n2 prompt_n median 1136 max 1136 wait ms median 4258 mean 4258
+tail-r2-t1 rc=0 min clock 1139 maxT 80 VRAM 10663/10661/10661/10661
+tail-r2-t1 CPU clock below 3 GHz: 3 of 403 s
+tail-r2-t1 clock mean 1319 below 1150 MHz 0.07%
+NOT CLEAN r2 try 1
+new-r2-t2 first32 n2 prompt_n median 32420 max 32420 wait ms median 53266 mean 53266
+new-r2-t2 other32 n8 prompt_n median 4096 max 4101 wait ms median 8232 mean 8248
+new-r2-t2 chat32 n6 prompt_n median 18 max 20 wait ms median 496 mean 501
+new-r2-t2 long32 n2 prompt_n median 5104 max 5104 wait ms median 10791 mean 10791
+new-r2-t2 first64 n2 prompt_n median 50558 max 65220 wait ms median 105783 mean 105783
+new-r2-t2 other64 n8 prompt_n median 4096 max 4101 wait ms median 11095 mean 11065
+new-r2-t2 chat64 n6 prompt_n median 18 max 20 wait ms median 517 mean 516
+new-r2-t2 long64 n2 prompt_n median 5104 max 5104 wait ms median 14326 mean 14326
+new-r2-t2 rc=0 min clock 860 maxT 80 VRAM 10675/10675/10673/10673
+new-r2-t2 CPU clock below 3 GHz: 1 of 582 s
+new-r2-t2 clock mean 1316 below 1150 MHz 0.41%
+old-r2-t2 first32 n2 prompt_n median 32420 max 32420 wait ms median 53462 mean 53462
+old-r2-t2 other32 n8 prompt_n median 4096 max 4101 wait ms median 8497 mean 8513
+old-r2-t2 chat32 n6 prompt_n median 18 max 20 wait ms median 828 mean 832
+old-r2-t2 long32 n2 prompt_n median 5104 max 5104 wait ms median 11139 mean 11139
+old-r2-t2 first64 n2 prompt_n median 50558 max 65220 wait ms median 106293 mean 106293
+old-r2-t2 other64 n8 prompt_n median 4096 max 4101 wait ms median 11353 mean 11381
+old-r2-t2 chat64 n6 prompt_n median 18 max 20 wait ms median 846 mean 846
+old-r2-t2 long64 n2 prompt_n median 5104 max 5104 wait ms median 14732 mean 14732
+old-r2-t2 rc=0 min clock 1037 maxT 80 VRAM 10661/10661/10661/10661
+old-r2-t2 CPU clock below 3 GHz: 1 of 597 s
+old-r2-t2 clock mean 1316 below 1150 MHz 0.47%
+tail-r2-t2 first32 n2 prompt_n median 32420 max 32420 wait ms median 53430 mean 53430
+tail-r2-t2 other32 n8 prompt_n median 128 max 133 wait ms median 814 mean 853
+tail-r2-t2 chat32 n6 prompt_n median 18 max 20 wait ms median 510 mean 507
+tail-r2-t2 long32 n2 prompt_n median 1136 max 1136 wait ms median 3542 mean 3542
+tail-r2-t2 first64 n2 prompt_n median 49076 max 65220 wait ms median 102775 mean 102775
+tail-r2-t2 other64 n8 prompt_n median 128 max 133 wait ms median 915 mean 947
+tail-r2-t2 chat64 n6 prompt_n median 18 max 20 wait ms median 513 mean 514
+tail-r2-t2 long64 n2 prompt_n median 1136 max 1136 wait ms median 4273 mean 4273
+tail-r2-t2 rc=0 min clock 1088 maxT 80 VRAM 10663/10661/10661/10661
+tail-r2-t2 CPU clock below 3 GHz: 1 of 403 s
+tail-r2-t2 clock mean 1319 below 1150 MHz 0.27%
+OK r2 try 2
+ALL DONE
