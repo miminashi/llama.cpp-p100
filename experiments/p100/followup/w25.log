@@ -1,0 +1,21 @@
+k0 g0 q8 47.22 t/s acc 0.0000 ms/cycle 21.18 [21.1-21.4] prompt_n max 419 sum 3336 prompt_ms 7749
+k0 g32 q8 44.13 t/s acc 0.0000 ms/cycle 22.66 [22.6-22.7] prompt_n max 32415 sum 89433 prompt_ms 160205
+k0 rc=0 min clock 810 ** THROTTLED ** maxT 80 VRAM 8515/8515/8515/8515
+k0 CPU clock below 3 GHz: 0 of 312 s
+k2 g0 q8 77.14 t/s acc 0.8555 ms/cycle 34.87 [34.5-36.7] prompt_n max 419 sum 3336 prompt_ms 9224
+k2 g32 q8 65.26 t/s acc 0.7691 ms/cycle 38.68 [38.5-39.0] prompt_n max 32415 sum 89433 prompt_ms 165629
+k2 rc=0 min clock 1050 ** THROTTLED ** maxT 80 VRAM 10665/10665/10665/10665
+k2 CPU clock below 3 GHz: 0 of 271 s
+k3 g0 q8 71.59 t/s acc 0.7974 ms/cycle 46.90 [46.3-49.4] prompt_n max 419 sum 3336 prompt_ms 9348
+k3 g32 q8 59.07 t/s acc 0.6907 ms/cycle 51.54 [51.3-51.7] prompt_n max 32415 sum 89433 prompt_ms 167921
+k3 rc=0 min clock 987 ** THROTTLED ** maxT 80 VRAM 10663/10663/10663/10663
+k3 CPU clock below 3 GHz: 0 of 281 s
+k4 g0 q8 67.34 t/s acc 0.7351 ms/cycle 57.67 [57.0-60.7] prompt_n max 419 sum 3336 prompt_ms 9593
+k4 g32 q8 50.98 t/s acc 0.5836 ms/cycle 64.59 [64.3-64.7] prompt_n max 32415 sum 89433 prompt_ms 168324
+k4 rc=0 min clock 1050 ** THROTTLED ** maxT 80 VRAM 10663/10665/10665/10665
+k4 CPU clock below 3 GHz: 1 of 293 s
+u2 g0 q8 55.26 t/s acc 0.8624 ms/cycle 48.98 [48.4-50.2] prompt_n max 419 sum 3336 prompt_ms 9480
+u2 g32 q8 46.91 t/s acc 0.7603 ms/cycle 53.42 [52.9-53.9] prompt_n max 32415 sum 89433 prompt_ms 171742
+u2 rc=0 min clock 594 ** THROTTLED ** maxT 80 VRAM 10771/10771/10771/10771
+u2 CPU clock below 3 GHz: 4 of 313 s
+ALL DONE
