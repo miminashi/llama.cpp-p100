@@ -1,0 +1,5 @@
+w37-ref rc=0 1.47.768.567 I Final estimate: PPL = 6.9407 +/- 0.24151 
+w37-same rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000455 ± 0.000321 Mean KLD: -0.000000 ± 0.000000 99.0% KLD: 0.000037 Same top p: 99.980 ± 0.020 % 
+w37-nccl rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000586 ± 0.000336 Mean KLD: 0.000023 ± 0.000001 99.0% KLD: 0.000220 Same top p: 99.725 ± 0.073 % 
+w37-upstream rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.001058 ± 0.000590 Mean KLD: 0.000449 ± 0.000020 99.0% KLD: 0.004051 Same top p: 99.098 ± 0.132 % 
+ALL DONE

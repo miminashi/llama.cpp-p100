@@ -79,7 +79,7 @@ Difference of the output distribution from upstream with layer split (context 51
 | 27B | upstream, tensor split | 0.0044 | 0.0255 | 95.7% | 0.9986 |
 | 27B | this fork | 0.0044 | 0.0255 | 95.7% | 0.9986 |
 
-For the 35B model, unmodified upstream shows a difference of the same size when only the order of the computation changes.
+For the 35B model, unmodified upstream shows a difference of the same size when only the order of the computation changes. With only the allreduce for small data switched back to NCCL, the mean KLD is 0.000023 for the 27B model, which is less sensitive to that order (batches of 3 tokens, as in generation).
 
 ## How to use
 

@@ -1,0 +1,29 @@
+w36-m35-ub512-ref rc=0 0.31.276.442 I Final estimate: PPL = 7.4182 +/- 0.27684 
+w36-m35-ub512-same rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.001110 ± 0.000819 Mean KLD: -0.000010 ± 0.000000 99.0% KLD: 0.000000 Same top p: 100.000 ± 0.000 % 
+w36-m35-ub512-nccl rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.001110 ± 0.000819 Mean KLD: -0.000010 ± 0.000000 99.0% KLD: 0.000000 Same top p: 100.000 ± 0.000 % 
+w36-m35-ub512-nographs rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.001110 ± 0.000819 Mean KLD: -0.000010 ± 0.000000 99.0% KLD: 0.000000 Same top p: 100.000 ± 0.000 % 
+w36-m35-ub512-experts1 rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 0.999856 ± 0.003311 Mean KLD: 0.018784 ± 0.000682 99.0% KLD: 0.192808 Same top p: 94.059 ± 0.331 % 
+w36-m35-ub512-noexperts rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.003892 ± 0.003357 Mean KLD: 0.018710 ± 0.000589 99.0% KLD: 0.180253 Same top p: 94.569 ± 0.317 % 
+w36-m35-ub512-noattn rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.001017 ± 0.003042 Mean KLD: 0.016300 ± 0.000539 99.0% KLD: 0.148728 Same top p: 94.569 ± 0.317 % 
+w36-m35-ub512-upstream rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 0.998164 ± 0.003505 Mean KLD: 0.021099 ± 0.000787 99.0% KLD: 0.188913 Same top p: 93.510 ± 0.345 % 
+w36-m35-ub4-ref rc=0 1.24.011.338 I Final estimate: PPL = 7.4080 +/- 0.27610 
+w36-m35-ub4-same rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000769 ± 0.000722 Mean KLD: 0.000000 ± 0.000000 99.0% KLD: 0.000039 Same top p: 99.961 ± 0.028 % 
+w36-m35-ub4-nccl rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 0.994846 ± 0.002898 Mean KLD: 0.013982 ± 0.000520 99.0% KLD: 0.155085 Same top p: 95.431 ± 0.292 % 
+w36-m35-ub4-nographs rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000769 ± 0.000722 Mean KLD: 0.000000 ± 0.000000 99.0% KLD: 0.000039 Same top p: 99.961 ± 0.028 % 
+w36-m35-ub4-experts1 rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000769 ± 0.000722 Mean KLD: 0.000000 ± 0.000000 99.0% KLD: 0.000039 Same top p: 99.961 ± 0.028 % 
+w36-m35-ub4-noexperts rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.001297 ± 0.003085 Mean KLD: 0.014609 ± 0.000563 99.0% KLD: 0.167502 Same top p: 96.078 ± 0.272 % 
+w36-m35-ub4-noattn rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 0.995602 ± 0.002772 Mean KLD: 0.011469 ± 0.000459 99.0% KLD: 0.124549 Same top p: 96.392 ± 0.261 % 
+w36-m35-ub4-upstream rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 0.999556 ± 0.003876 Mean KLD: 0.023932 ± 0.001079 99.0% KLD: 0.249889 Same top p: 94.431 ± 0.321 % 
+w36-m27-ub512-ref rc=0 0.27.879.489 I Final estimate: PPL = 6.9835 +/- 0.24324 
+w36-m27-ub512-same rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000427 ± 0.000312 Mean KLD: -0.000012 ± 0.000000 99.0% KLD: 0.000000 Same top p: 100.000 ± 0.000 % 
+w36-m27-ub512-nccl rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000427 ± 0.000312 Mean KLD: -0.000012 ± 0.000000 99.0% KLD: 0.000000 Same top p: 100.000 ± 0.000 % 
+w36-m27-ub512-nographs rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000427 ± 0.000312 Mean KLD: -0.000012 ± 0.000000 99.0% KLD: 0.000000 Same top p: 100.000 ± 0.000 % 
+w36-m27-ub512-noattn rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000427 ± 0.000312 Mean KLD: -0.000012 ± 0.000000 99.0% KLD: 0.000000 Same top p: 100.000 ± 0.000 % 
+w36-m27-ub512-upstream rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000427 ± 0.000312 Mean KLD: -0.000012 ± 0.000000 99.0% KLD: 0.000000 Same top p: 100.000 ± 0.000 % 
+w36-m27-ub4-ref rc=0 1.44.598.562 I Final estimate: PPL = 6.9425 +/- 0.24160 
+w36-m27-ub4-same rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000459 ± 0.000321 Mean KLD: -0.000000 ± 0.000000 99.0% KLD: 0.000036 Same top p: 99.980 ± 0.020 % 
+w36-m27-ub4-nccl rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000459 ± 0.000321 Mean KLD: -0.000000 ± 0.000000 99.0% KLD: 0.000036 Same top p: 99.980 ± 0.020 % 
+w36-m27-ub4-nographs rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000459 ± 0.000321 Mean KLD: -0.000000 ± 0.000000 99.0% KLD: 0.000036 Same top p: 99.980 ± 0.020 % 
+w36-m27-ub4-noattn rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000459 ± 0.000321 Mean KLD: -0.000000 ± 0.000000 99.0% KLD: 0.000036 Same top p: 99.980 ± 0.020 % 
+w36-m27-ub4-upstream rc=0 chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p PPL(Q)/PPL(base) : 1.000489 ± 0.000582 Mean KLD: 0.000444 ± 0.000020 99.0% KLD: 0.004149 Same top p: 99.039 ± 0.137 % 
+ALL DONE
