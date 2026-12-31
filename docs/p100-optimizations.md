@@ -6,7 +6,7 @@ This fork makes llama.cpp faster on the Tesla P100 (Pascal, compute capability 6
 
 ## Results
 
-All numbers come from one server with 4x Tesla P100-PCIE-16GB. Unless noted, each is the mean of 3 rounds that alternate between the two sides (2026-12-28 to 30). The work had two goals, so the tables have different baselines. Do not multiply the speedups.
+All numbers come from one server with 4x Tesla P100-PCIE-16GB. Unless noted, each is the mean of 3 rounds that alternate between the two sides (2026-12-28 to 30). In the table of the first goal, upstream ran first in every round. The work had two goals, so the tables have different baselines. Do not multiply the speedups.
 
 ### llama-bench: compared with upstream (first goal)
 
