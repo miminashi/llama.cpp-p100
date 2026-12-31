@@ -1,0 +1,97 @@
+ddef-r0 first code32 wait ms 53877 prompt_ms 53803 prompt_n 32423 cache_n 0
+ddef-r0 first prose32 wait ms 54815 prompt_ms 53189 prompt_n 32428 cache_n 0
+ddef-r0 first code64 wait ms 130200 prompt_ms 128588 prompt_n 65226 cache_n 0
+ddef-r0 first prose64 wait ms 133781 prompt_ms 130480 prompt_n 65225 cache_n 0
+ddef-r0 back code32 wait ms 59312 prompt_ms 55844 prompt_n 32427 cache_n 0
+ddef-r0 back prose32 wait ms 56589 prompt_ms 54970 prompt_n 32426 cache_n 0
+ddef-r0 back code64 wait ms 132889 prompt_ms 130997 prompt_n 65225 cache_n 0
+ddef-r0 back prose64 wait ms 133187 prompt_ms 129930 prompt_n 65224 cache_n 0
+ddef-r0 rc=0 min clock 746 maxT 80 VRAM 10661/10661/10661/10661
+ddef-r0 CPU clock below 3 GHz: 1 of 763 s
+ddef-r0 dropped entries: 5
+ddef-r0 clock mean 1310 below 1150 MHz 0.64% ** SLOW CLOCK **
+dbig-r0 first code32 wait ms 53845 prompt_ms 53791 prompt_n 32423 cache_n 0
+dbig-r0 first prose32 wait ms 54775 prompt_ms 53157 prompt_n 32428 cache_n 0
+dbig-r0 first code64 wait ms 129559 prompt_ms 127935 prompt_n 65226 cache_n 0
+dbig-r0 first prose64 wait ms 132401 prompt_ms 129230 prompt_n 65225 cache_n 0
+dbig-r0 back code32 wait ms 5823 prompt_ms 1045 prompt_n 136 cache_n 32291
+dbig-r0 back prose32 wait ms 4162 prompt_ms 867 prompt_n 130 cache_n 32296
+dbig-r0 back code64 wait ms 5795 prompt_ms 960 prompt_n 131 cache_n 65094
+dbig-r0 back prose64 wait ms 5807 prompt_ms 957 prompt_n 131 cache_n 65093
+dbig-r0 rc=0 min clock 923 maxT 80 VRAM 10665/10665/10665/10665
+dbig-r0 CPU clock below 3 GHz: 0 of 404 s
+dbig-r0 dropped entries: 0
+dbig-r0 clock mean 1319 below 1150 MHz 0.21%
+mdef-r0 first code32 wait ms 22457 prompt_ms 22426 prompt_n 32423 cache_n 0
+mdef-r0 first prose32 wait ms 22057 prompt_ms 21406 prompt_n 32428 cache_n 0
+mdef-r0 first code64 wait ms 45603 prompt_ms 44940 prompt_n 65226 cache_n 0
+mdef-r0 first prose64 wait ms 45666 prompt_ms 44390 prompt_n 65225 cache_n 0
+mdef-r0 back code32 wait ms 2892 prompt_ms 641 prompt_n 136 cache_n 32291
+mdef-r0 back prose32 wait ms 2121 prompt_ms 476 prompt_n 130 cache_n 32296
+mdef-r0 back code64 wait ms 3103 prompt_ms 516 prompt_n 131 cache_n 65094
+mdef-r0 back prose64 wait ms 3661 prompt_ms 504 prompt_n 131 cache_n 65093
+mdef-r0 rc=0 min clock 1328 maxT 75 VRAM 15839/15839/15839/15839
+mdef-r0 CPU clock below 3 GHz: 4 of 176 s
+mdef-r0 dropped entries: 0
+mdef-r0 clock mean 1328 below 1150 MHz 0.00%
+mbig-r0 first code32 wait ms 22496 prompt_ms 22465 prompt_n 32423 cache_n 0
+mbig-r0 first prose32 wait ms 22083 prompt_ms 21427 prompt_n 32428 cache_n 0
+mbig-r0 first code64 wait ms 45612 prompt_ms 44953 prompt_n 65226 cache_n 0
+mbig-r0 first prose64 wait ms 45651 prompt_ms 44375 prompt_n 65225 cache_n 0
+mbig-r0 back code32 wait ms 2904 prompt_ms 648 prompt_n 136 cache_n 32291
+mbig-r0 back prose32 wait ms 2121 prompt_ms 476 prompt_n 130 cache_n 32296
+mbig-r0 back code64 wait ms 3079 prompt_ms 512 prompt_n 131 cache_n 65094
+mbig-r0 back prose64 wait ms 3624 prompt_ms 498 prompt_n 131 cache_n 65093
+mbig-r0 rc=0 min clock 1328 maxT 76 VRAM 15839/15839/15839/15839
+mbig-r0 CPU clock below 3 GHz: 4 of 176 s
+mbig-r0 dropped entries: 0
+mbig-r0 clock mean 1328 below 1150 MHz 0.00%
+dbig-r1 first code32 wait ms 53853 prompt_ms 53793 prompt_n 32427 cache_n 0
+dbig-r1 first prose32 wait ms 54749 prompt_ms 53128 prompt_n 32426 cache_n 0
+dbig-r1 first code64 wait ms 128758 prompt_ms 127098 prompt_n 65225 cache_n 0
+dbig-r1 first prose64 wait ms 131904 prompt_ms 128741 prompt_n 65224 cache_n 0
+dbig-r1 back code32 wait ms 5666 prompt_ms 897 prompt_n 130 cache_n 32295
+dbig-r1 back prose32 wait ms 4128 prompt_ms 872 prompt_n 131 cache_n 32294
+dbig-r1 back code64 wait ms 5792 prompt_ms 992 prompt_n 131 cache_n 65093
+dbig-r1 back prose64 wait ms 5923 prompt_ms 1084 prompt_n 136 cache_n 65092
+dbig-r1 rc=0 min clock 1075 maxT 80 VRAM 10665/10665/10665/10665
+dbig-r1 CPU clock below 3 GHz: 1 of 403 s
+dbig-r1 dropped entries: 0
+dbig-r1 clock mean 1321 below 1150 MHz 0.21%
+ddef-r1 first code32 wait ms 53947 prompt_ms 53900 prompt_n 32427 cache_n 0
+ddef-r1 first prose32 wait ms 54777 prompt_ms 53151 prompt_n 32426 cache_n 0
+ddef-r1 first code64 wait ms 129213 prompt_ms 127579 prompt_n 65225 cache_n 0
+ddef-r1 first prose64 wait ms 133384 prompt_ms 130097 prompt_n 65224 cache_n 0
+ddef-r1 back code32 wait ms 58894 prompt_ms 55404 prompt_n 32425 cache_n 0
+ddef-r1 back prose32 wait ms 56804 prompt_ms 55204 prompt_n 32425 cache_n 0
+ddef-r1 back code64 wait ms 132163 prompt_ms 130282 prompt_n 65224 cache_n 0
+ddef-r1 back prose64 wait ms 134686 prompt_ms 131396 prompt_n 65228 cache_n 0
+ddef-r1 rc=0 min clock 898 maxT 80 VRAM 10661/10661/10661/10661
+ddef-r1 CPU clock below 3 GHz: 1 of 762 s
+ddef-r1 dropped entries: 5
+ddef-r1 clock mean 1311 below 1150 MHz 0.56% ** SLOW CLOCK **
+mbig-r1 first code32 wait ms 22449 prompt_ms 22418 prompt_n 32427 cache_n 0
+mbig-r1 first prose32 wait ms 22109 prompt_ms 21445 prompt_n 32426 cache_n 0
+mbig-r1 first code64 wait ms 45649 prompt_ms 44971 prompt_n 65225 cache_n 0
+mbig-r1 first prose64 wait ms 45617 prompt_ms 44361 prompt_n 65224 cache_n 0
+mbig-r1 back code32 wait ms 2780 prompt_ms 520 prompt_n 130 cache_n 32295
+mbig-r1 back prose32 wait ms 2140 prompt_ms 492 prompt_n 131 cache_n 32294
+mbig-r1 back code64 wait ms 3100 prompt_ms 536 prompt_n 131 cache_n 65093
+mbig-r1 back prose64 wait ms 3819 prompt_ms 638 prompt_n 136 cache_n 65092
+mbig-r1 rc=0 min clock 1316 maxT 76 VRAM 15839/15839/15839/15839
+mbig-r1 CPU clock below 3 GHz: 3 of 175 s
+mbig-r1 dropped entries: 0
+mbig-r1 clock mean 1328 below 1150 MHz 0.00%
+mdef-r1 first code32 wait ms 22360 prompt_ms 22330 prompt_n 32427 cache_n 0
+mdef-r1 first prose32 wait ms 22160 prompt_ms 21496 prompt_n 32426 cache_n 0
+mdef-r1 first code64 wait ms 45665 prompt_ms 44996 prompt_n 65225 cache_n 0
+mdef-r1 first prose64 wait ms 45674 prompt_ms 44418 prompt_n 65224 cache_n 0
+mdef-r1 back code32 wait ms 2743 prompt_ms 484 prompt_n 130 cache_n 32295
+mdef-r1 back prose32 wait ms 2121 prompt_ms 485 prompt_n 131 cache_n 32294
+mdef-r1 back code64 wait ms 3053 prompt_ms 516 prompt_n 131 cache_n 65093
+mdef-r1 back prose64 wait ms 3272 prompt_ms 660 prompt_n 136 cache_n 65092
+mdef-r1 rc=0 min clock 1316 maxT 75 VRAM 15839/15839/15839/15839
+mdef-r1 CPU clock below 3 GHz: 4 of 175 s
+mdef-r1 dropped entries: 0
+mdef-r1 clock mean 1328 below 1150 MHz 0.00%
+ALL DONE
