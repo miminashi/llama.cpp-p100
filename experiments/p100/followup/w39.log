@@ -1,0 +1,12 @@
+q0 90.2 t/s drafted 199 accepted 155
+q1 91.0 t/s drafted 208 accepted 150
+q2 85.7 t/s drafted 232 accepted 139
+cktail rc=0 min clock 1328 maxT 67 VRAM 15665/15665/15665/15665
+cktail CPU clock below 3 GHz: 0 of 31 s
+q0 90.7 t/s drafted 199 accepted 155
+q1 89.8 t/s drafted 208 accepted 150
+q2 85.9 t/s drafted 232 accepted 139
+ckget rc=0 min clock 1328 maxT 66 VRAM 15665/15665/15665/15665
+ckget CPU clock below 3 GHz: 0 of 31 s
+same texts: 3 of 3
+ALL DONE
