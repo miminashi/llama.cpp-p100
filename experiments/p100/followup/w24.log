@@ -1,0 +1,17 @@
+on.json 0 32415 22038
+on.json 31067 1349 1372
+on.json 31068 1349 1405
+on.json 32448 16 458
+on.json 32495 13 441
+on.json 32539 17 460
+on rc=0 min clock 1328 maxT 74 VRAM 15827/15827/15827/15827
+on CPU clock below 3 GHz: 0 of 50 s
+off.json 0 32415 21664
+off.json 0 32416 21111
+off.json 0 32417 21132
+off.json 32448 16 170
+off.json 32495 13 157
+off.json 32539 17 174
+off rc=0 min clock 1290 maxT 80 VRAM 15839/15839/15839/15839
+off CPU clock below 3 GHz: 0 of 88 s
+ALL DONE
