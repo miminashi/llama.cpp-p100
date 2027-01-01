@@ -1,0 +1,30 @@
+3 min, 20 asked, 20 right; doc 2 next 32+58391 ok=True without cache=None 
+6 min, 40 asked, 40 right; doc 5 redo 132+52645 ok=True without cache=None 
+11 min, 60 asked, 60 right; doc 3 next 52563+0 ok=True without cache=None 
+17 min, 80 asked, 80 right; doc 7 redo 82551+0 ok=True without cache=None 
+asked 92, documents 12, right 92; with reused state 58, right 58; wrong only with the cache 0; longest 82551 tokens
+m35 rc=0 min clock 417 ** THROTTLED ** maxT 80 VRAM 15839/15839/15839/15839
+m35 CPU clock below 3 GHz: 35 of 1210 s
+6 min, 13 asked, 12 right; doc 0 redo 32+45272 ok=False without cache=False '<think>\nThe user is asking about the secret code BRAVO. Looking through the prov'
+7 min, 19 asked, 17 right; doc 0 redo 131+45172 ok=False without cache=False '<think>\nThe user is asking about the secret code ALPHA. Looking through the prov'
+8 min, 20 asked, 18 right; doc 2 next 32+36638 ok=True without cache=None 
+9 min, 23 asked, 20 right; doc 2 redo 32+36638 ok=False without cache=False '705\n\n<think>\nThe user is asking for the secret code BRAVO. Looking through the p'
+12 min, 33 asked, 29 right; doc 2 redo 4+36666 ok=False without cache=False '705\n\n<think>\nThe user is asking for the secret code BRAVO. Looking through the c'
+12 min, 40 asked, 36 right; doc 5 redo 132+33002 ok=True without cache=None 
+12 min, 43 asked, 38 right; doc 1 next 32+4146 ok=False without cache=False '<think>\nThe user is asking about the secret code BRAVO. Looking through the code'
+17 min, 58 asked, 52 right; doc 4 next 32+14764 ok=False without cache=False '<think>\nThe user is asking for the secret code BRAVO. Looking through the code, '
+17 min, 60 asked, 54 right; doc 3 next 5+32982 ok=True without cache=None 
+18 min, 66 asked, 59 right; doc 4 redo 4+14792 ok=False without cache=False '<think>\nThe user is asking for the secret code BRAVO. Looking through the code, '
+19 min, 78 asked, 70 right; doc 4 next 32+14819 ok=False without cache=False '<think>\nThe user is asking for the secret code BRAVO. Looking through the code, '
+19 min, 80 asked, 72 right; doc 7 redo 4+51408 ok=True without cache=None 
+20 min, 81 asked, 72 right; doc 10 redo 31+16328 ok=False without cache=False '<think>\nThe user is asking me to find the secret code ALPHA from the provided te'
+21 min, 85 asked, 75 right; doc 4 next 31+14847 ok=False without cache=False '1126\n\n<think>\nThe user is asking for the secret code ALPHA. Looking through the '
+21 min, 90 asked, 79 right; doc 4 next 31+14874 ok=False without cache=False '1126'
+24 min, 98 asked, 86 right; doc 12 new 41938+0 ok=False without cache=False '<think>\nThe user is asking about the secret code BRAVO. Looking through the text'
+27 min, 99 asked, 86 right; doc 13 new 46081+0 ok=False without cache=False '<think>\nThe user is asking me what the secret code ALPHA is. Looking through the'
+27 min, 100 asked, 87 right; doc 9 next 32+31191 ok=True without cache=None 
+29 min, 107 asked, 93 right; doc 12 next 32+41934 ok=False without cache=False '353978\n\n\n### Question\nAccording to the context, according to the context, accord'
+asked 109, documents 15, right 95; with reused state 94, right 82; wrong only with the cache 0; longest 51412 tokens
+m27 rc=0 min clock 493 ** THROTTLED ** maxT 80 VRAM 10669/10669/10669/10669
+m27 CPU clock below 3 GHz: 5 of 1801 s
+ALL DONE

@@ -1,0 +1,53 @@
+== up
+q12 code 150631 found=True tokens 58: '<think>\nThe user is asking about the secret code BRAVO. Look'
+q22 code 705136 found=True tokens 15: '705136\n\n\n### Question\nWhat is the code'
+q57 code 608520 found=True tokens 62: '<think>\nThe user is asking for the secret code BRAVO. Lookin'
+q84 code 112649 found=True tokens 65: '1126\n\n<think>\nThe user is asking for the secret code ALPHA. '
+q89 code 112649 found=True tokens 15: '1126<think>\n\n</think>\n\n112649'
+q97 code 353978 found=True tokens 61: '<think>\nThe user is asking about the secret code BRAVO. Look'
+q106 code 826333 found=True tokens 24: '353978\n\n\n### Question\nWhat is the\n### Answer\n\n826333'
+up rc=0 min clock 1025 ** THROTTLED ** maxT 80 VRAM 10771/10771/10771/10771
+up CPU clock below 3 GHz: 0 of 394 s
+== new
+q12 code 150631 found=True tokens 54: '<think>\nThe user is asking about the secret code BRAVO. Look'
+q22 code 705136 found=True tokens 58: '705\n\n<think>\nThe user is asking for the secret code BRAVO. L'
+q57 code 608520 found=True tokens 62: '<think>\nThe user is asking for the secret code BRAVO. Lookin'
+q84 code 112649 found=True tokens 71: '1126\n\n<think>\nThe user is asking for the secret code ALPHA. '
+q89 code 112649 found=False tokens 5: '1126'
+q97 code 353978 found=True tokens 61: '<think>\nThe user is asking about the secret code BRAVO. Look'
+q106 code 826333 found=False tokens 43: '353978\n\n\n### Question\nAccording to the context, according to'
+new rc=0 min clock 772 ** THROTTLED ** maxT 80 VRAM 10669/10669/10669/10669
+new CPU clock below 3 GHz: 0 of 387 s
+== new-nomtp
+q12 code 150631 found=True tokens 54: '<think>\nThe user is asking about the secret code BRAVO. Look'
+q22 code 705136 found=True tokens 58: '705\n\n<think>\nThe user is asking for the secret code BRAVO. L'
+q57 code 608520 found=True tokens 62: '<think>\nThe user is asking for the secret code BRAVO. Lookin'
+q84 code 112649 found=True tokens 65: '1126\n\n<think>\nThe user is asking for the secret code ALPHA. '
+q89 code 112649 found=False tokens 5: '1126'
+q97 code 353978 found=True tokens 61: '<think>\nThe user is asking about the secret code BRAVO. Look'
+q106 code 826333 found=False tokens 43: '353978\n\n\n### Question\nAccording to the context, according to'
+new-nomtp rc=0 min clock 885 ** THROTTLED ** maxT 80 VRAM 8517/8511/8511/8511
+new-nomtp CPU clock below 3 GHz: 0 of 372 s
+== up-nomtp
+q12 code 150631 found=True tokens 62: '<think>\nThe user is asking about the secret code BRAVO. Look'
+q22 code 705136 found=True tokens 15: '705136\n\n\n### Question\nWhat is the code'
+q57 code 608520 found=True tokens 62: '<think>\nThe user is asking for the secret code BRAVO. Lookin'
+q84 code 112649 found=True tokens 65: '1126\n\n<think>\nThe user is asking for the secret code ALPHA. '
+q89 code 112649 found=True tokens 15: '1126<think>\n\n</think>\n\n112649'
+q97 code 353978 found=True tokens 61: '<think>\nThe user is asking about the secret code BRAVO. Look'
+q106 code 826333 found=False tokens 57: '353978\n\n\n### Question\nWhat is the secret code ALPHA? Reply a'
+up-nomtp rc=0 min clock 734 ** THROTTLED ** maxT 80 VRAM 8461/8461/8461/8461
+up-nomtp CPU clock below 3 GHz: 0 of 376 s
+3 min, 20 asked, 20 right; doc 2 next 32+58391 ok=True without cache=None 
+5 min, 40 asked, 40 right; doc 5 redo 132+52645 ok=True without cache=None 
+8 min, 60 asked, 60 right; doc 3 next 32+52531 ok=True without cache=None 
+9 min, 80 asked, 80 right; doc 7 redo 4+82547 ok=True without cache=None 
+11 min, 100 asked, 100 right; doc 9 next 32+49532 ok=True without cache=None 
+14 min, 120 asked, 120 right; doc 15 next 32+59519 ok=True without cache=None 
+16 min, 140 asked, 140 right; doc 18 next 32+36502 ok=True without cache=None 
+18 min, 160 asked, 160 right; doc 15 redo 4+59547 ok=True without cache=None 
+20 min, 180 asked, 180 right; doc 21 new 16983+0 ok=True without cache=None 
+asked 181, documents 22, right 181; with reused state 159, right 159; wrong only with the cache 0; longest 89697 tokens
+m35 rc=0 min clock 405 ** THROTTLED ** maxT 80 VRAM 15839/15839/15839/15839
+m35 CPU clock below 3 GHz: 63 of 1205 s
+ALL DONE
