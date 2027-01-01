@@ -1,0 +1,67 @@
+== new
+q22 after 705: [('1', -0.97), ('\n\n', -1.077), ('', -1.807), ('8', -3.31), ('', -3.585)]
+q89 after 1126: [('', -0.721), ('\n\n', -1.411), ('<think>', -1.895), ('4', -3.044), (' asks', -3.311)]
+doc 0: asked 8, first number right 8, found 8
+doc 1: asked 16, first number right 16, found 16
+doc 2: asked 24, first number right 24, found 24
+doc 3: asked 32, first number right 32, found 32
+doc 4: asked 40, first number right 40, found 40
+doc 5: asked 48, first number right 48, found 48
+doc 6: asked 56, first number right 56, found 56
+doc 7: asked 64, first number right 64, found 64
+doc 8: asked 72, first number right 72, found 72
+doc 9: asked 80, first number right 80, found 80
+doc 10: asked 88, first number right 88, found 88
+doc 11: asked 96, first number right 96, found 96
+doc 12: asked 104, first number right 104, found 104
+doc 13: asked 112, first number right 112, found 112
+doc 14: asked 120, first number right 120, found 120
+new rc=0 min clock 721 ** THROTTLED ** maxT 80 VRAM 10665/10663/10663/10663
+new CPU clock below 3 GHz: 1 of 921 s
+== up
+q22 after 705: [('1', -0.591), ('\n\n', -1.497), ('', -1.97), ('9', -3.544), ('', -4.037)]
+q89 after 1126: [('', -1.024), ('<think>', -1.1), ('\n\n', -1.745), (' asks', -2.572), ('4', -3.534)]
+doc 0: asked 8, first number right 8, found 8
+doc 1: asked 16, first number right 16, found 16
+doc 2: asked 24, first number right 24, found 24
+doc 3: asked 32, first number right 32, found 32
+doc 4: asked 40, first number right 40, found 40
+doc 5: asked 48, first number right 48, found 48
+doc 6: asked 56, first number right 56, found 56
+doc 7: asked 64, first number right 64, found 64
+doc 8: asked 72, first number right 72, found 72
+doc 9: asked 80, first number right 80, found 80
+doc 10: asked 88, first number right 88, found 88
+doc 11: asked 96, first number right 96, found 96
+doc 12: asked 104, first number right 104, found 104
+doc 13: asked 112, first number right 112, found 112
+doc 14: asked 120, first number right 120, found 120
+up rc=0 min clock 721 ** THROTTLED ** maxT 80 VRAM 10771/10771/10771/10771
+up CPU clock below 3 GHz: 4 of 1783 s
+== up512
+q22 after 705: [('1', -0.768), ('\n\n', -1.239), ('', -2.291), ('8', -2.514), ('', -3.863)]
+q89 after 1126: [('', -0.628), ('<think>', -1.64), ('\n\n', -2.128), (' asks', -2.231), ('4', -3.947)]
+doc 0: asked 8, first number right 8, found 8
+doc 1: asked 16, first number right 16, found 16
+doc 2: asked 24, first number right 24, found 24
+doc 3: asked 32, first number right 32, found 32
+doc 4: asked 40, first number right 40, found 40
+doc 5: asked 48, first number right 48, found 48
+doc 6: asked 56, first number right 56, found 56
+doc 7: asked 64, first number right 64, found 64
+doc 8: asked 72, first number right 72, found 72
+doc 9: asked 80, first number right 80, found 80
+doc 10: asked 88, first number right 88, found 88
+doc 11: asked 96, first number right 96, found 96
+doc 12: asked 104, first number right 104, found 104
+doc 13: asked 112, first number right 112, found 112
+doc 14: asked 120, first number right 120, found 120
+up512 rc=0 min clock 708 ** THROTTLED ** maxT 80 VRAM 7293/7293/7293/7293
+up512 CPU clock below 3 GHz: 4 of 1279 s
+new vs up, first: wrong only in new 0, only in up 0, p = 1.000; same texts 55/120
+new vs up, found: wrong only in new 0, only in up 0, p = 1.000; same texts 55/120
+up512 vs up, first: wrong only in up512 0, only in up 0, p = 1.000; same texts 53/120
+up512 vs up, found: wrong only in up512 0, only in up 0, p = 1.000; same texts 53/120
+new vs up512, first: wrong only in new 0, only in up512 0, p = 1.000; same texts 52/120
+new vs up512, found: wrong only in new 0, only in up512 0, p = 1.000; same texts 52/120
+ALL DONE
